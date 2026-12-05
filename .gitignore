@@ -1,0 +1,17 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.idea
+.vscode
+
+# Flutter/Dart (mobile app, if present)
+**/build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
