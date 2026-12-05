@@ -3,7 +3,11 @@ import Composer from './Composer';
 import { CHIPS } from '../data/mock';
 import { chipIcon } from './Sidebar';
 
-type Props = { onSend: (text: string) => void };
+type Props = {
+  onSend: (text: string) => void;
+  modelLabel?: string;
+  onPickModel?: () => void;
+};
 
 function greeting() {
   const h = new Date().getHours();
@@ -13,7 +17,7 @@ function greeting() {
   return 'Good evening';
 }
 
-export default function Home({ onSend }: Props) {
+export default function Home({ onSend, modelLabel, onPickModel }: Props) {
   return (
     <div className="home">
       <div className="home-inner">
@@ -36,7 +40,7 @@ export default function Home({ onSend }: Props) {
         </div>
 
         <div className="home-composer">
-          <Composer onSend={onSend} autoFocus />
+          <Composer onSend={onSend} autoFocus modelLabel={modelLabel} onPickModel={onPickModel} />
           <div className="disclaimer">
             Plume can make mistakes. Check important information.
           </div>

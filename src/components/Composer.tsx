@@ -11,9 +11,17 @@ type Props = {
   onSend: (text: string) => void;
   placeholder?: string;
   autoFocus?: boolean;
+  modelLabel?: string;
+  onPickModel?: () => void;
 };
 
-export default function Composer({ onSend, placeholder, autoFocus }: Props) {
+export default function Composer({
+  onSend,
+  placeholder,
+  autoFocus,
+  modelLabel,
+  onPickModel,
+}: Props) {
   const [value, setValue] = useState('');
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -64,9 +72,14 @@ export default function Composer({ onSend, placeholder, autoFocus }: Props) {
         <button className="composer-tool" title="Voice input" type="button">
           <Mic />
         </button>
-        <button className="model-chip" type="button" title="Choose model">
+        <button
+          className="model-chip"
+          type="button"
+          title="Choose model"
+          onClick={onPickModel}
+        >
           <Sparkles style={{ width: 13, height: 13 }} />
-          Plume Auto
+          {modelLabel ?? 'Plume Auto'}
           <ChevronDown />
         </button>
         <div className="composer-right">
