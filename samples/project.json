@@ -1,0 +1,42 @@
+{
+  "project": "Plume AI Assistant",
+  "version": "1.0.0",
+  "description": "AI-powered coding assistant with memory and multi-provider support",
+  "author": "Saad",
+  "created": "2026-09-20",
+  "techStack": {
+    "frontend": ["React", "TypeScript", "Vite"],
+    "backend": ["Node.js", "Express", "TypeScript"],
+    "ai": ["OpenAI", "Groq", "Gemini", "OpenRouter", "Ollama"]
+  },
+  "features": [
+    "Multi-provider AI support",
+    "Conversation memory",
+    "File attachments",
+    "Code highlighting",
+    "Dark/Light theme",
+    "Document viewer"
+  ],
+  "settings": {
+    "temperature": 0.7,
+    "maxTokens": 4096,
+    "autoSave": true,
+    "theme": "dark"
+  },
+  "models": [
+    {
+      "id": "groq/llama-4-scout",
+      "name": "Llama 4 Scout",
+      "provider": "groq",
+      "contextWindow": 128000,
+      "free": true
+    },
+    {
+      "id": "gemini/gemini-2.5-flash",
+      "name": "Gemini 2.5 Flash",
+      "provider": "gemini",
+      "contextWindow": 1000000,
+      "free": true
+    }
+  ]
+}

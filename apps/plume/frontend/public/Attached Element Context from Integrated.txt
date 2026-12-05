@@ -1,0 +1,98 @@
+Attached Element Context from Integrated Browser
+
+Element: nav.activity-rail
+
+URL: http://localhost:5173/
+
+HTML Path: div#root > div.ide > div.ide-body > aside.sidebar.view-chat > nav.activity-rail
+
+Outer HTML:
+```html
+<nav class="activity-rail" aria-label="Workspace tools"><button class="rail-btn active" aria-label="Chat" title="Chat"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg></button><button class="rail-btn" aria-label="Search" title="Search"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg></button><button class="rail-btn " aria-label="Automations" title="Automations"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-branch"><line x1="6" x2="6" y1="3" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg></button><button class="rail-btn " aria-label="Customize" title="Customize"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg></button><span class="rail-spacer"></span><button class="rail-btn" aria-label="Settings" title="Settings"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg></button></nav>
+```
+
+Dimensions:
+- top: 34px
+- left: 0px
+- width: 42px
+- height: 696px
+
+CSS:
+```css
+* { margin: 0; padding: 0; box-sizing: border-box; }
+.sidebar > * { min-width: 0; }
+.activity-rail { width: 42px;
+  flex: 0 0 42px;
+  padding: 7px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-right: 1px solid var(--border);
+  background: var(--bg-primary); }
+
+/* Pseudo-elements */
+::selection { background: var(--accent-bg); color: var(--text); }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--border-strong);
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary);
+  background-clip: content-box;
+  border: 2px solid transparent; }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* Inherited */
+.sidebar:not(.collapsed) { visibility: visible }
+body { font-family: var(--font-ui); color: var(--text); font-size: var(--text-md); font-weight: var(--fw-regular); line-height: 1.55; letter-spacing: var(--tracking) }
+
+/* Resolved values */
+margin: 0px;
+padding: 7px 0px;
+border-radius: 0px;
+border-width: 0px 1px 0px 0px;
+border-style: none solid none none;
+border-color: rgb(17, 24, 39) rgba(17, 24, 39, 0.09) rgb(17, 24, 39) rgb(17, 24, 39);
+align-items: center;
+background-attachment: scroll;
+background-clip: border-box;
+background-color: rgba(255, 255, 255, 0.62);
+background-image: none;
+background-origin: padding-box;
+background-position-x: 0%;
+background-position-y: 0%;
+background-repeat: repeat;
+background-size: auto;
+box-sizing: border-box;
+color: rgb(17, 24, 39);
+column-gap: 6px;
+display: flex;
+flex-basis: 42px;
+flex-direction: column;
+flex-grow: 0;
+flex-shrink: 0;
+font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+font-size: 12.5px;
+font-weight: 400;
+height: 696px;
+letter-spacing: -0.125px;
+line-height: 19.375px;
+min-width: 0px;
+row-gap: 6px;
+unicode-bidi: isolate /*UA*/;
+visibility: visible;
+width: 42px;
+
+/* CSS variables */
+--border: rgba(17,24,39,0.09);
+--bg-primary: rgba(255,255,255,0.62);
+--tracking: -0.01em;
+--fw-regular: 400;
+--text-tertiary: #8e8e96;
+--accent-bg: rgba(217,119,87,0.09);
+--border-strong: rgba(17,24,39,0.16);
+--text-md: 12.5px;
+--text: #111827;
+--font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+```

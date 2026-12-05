@@ -1,0 +1,25 @@
+{
+  "name": "plume-code",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "dev": "concurrently -n backend,frontend -c blue,cyan \"npm run dev --workspace backend\" \"npm run dev --workspace frontend\"",
+    "dev:backend": "npm run dev --workspace backend",
+    "dev:frontend": "npm run dev --workspace frontend",
+    "build": "npm run build --workspace backend && npm run build --workspace frontend",
+    "start": "concurrently -n backend,frontend -c blue,cyan \"npm run start --workspace backend\" \"npm run preview --workspace frontend\"",
+    "test": "node tools/todo/test.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "workspaces": [
+    "apps/plume/frontend",
+    "apps/plume/backend"
+  ],
+  "devDependencies": {
+    "concurrently": "^10.0.6"
+  }
+}

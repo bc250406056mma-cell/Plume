@@ -1,0 +1,8 @@
+{
+  "id": "venice/olafangensan-glm-4.7-flash-heretic",
+  "name": "GLM 4.7 Flash Heretic",
+  "provider": "openrouter",
+  "contextWindow": 200000,
+  "free": false,
+  "notes": "Heretic uncensored model entry added to the main project registry."
+}

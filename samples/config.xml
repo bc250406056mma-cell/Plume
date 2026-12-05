@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<config>
+  <app>
+    <name>Plume AI Assistant</name>
+    <version>1.0.0</version>
+    <description>AI-powered coding assistant</description>
+  </app>
+  
+  <providers>
+    <provider id="groq">
+      <name>Groq</name>
+      <type>cloud</type>
+      <free>true</free>
+      <models>
+        <model id="llama-4-scout">
+          <name>Llama 4 Scout</name>
+          <contextWindow>128000</contextWindow>
+          <vision>true</vision>
+        </model>
+        <model id="qwen3.8-27b">
+          <name>Qwen3.8 27B</name>
+          <contextWindow>128000</contextWindow>
+        </model>
+      </models>
+    </provider>
+    
+    <provider id="gemini">
+      <name>Gemini</name>
+      <type>cloud</type>
+      <free>true</free>
+      <models>
+        <model id="gemini-2.5-flash">
+          <name>Gemini 2.5 Flash</name>
+          <contextWindow>1000000</contextWindow>
+          <vision>true</vision>
+        </model>
+      </models>
+    </provider>
+    
+    <provider id="ollama">
+      <name>Ollama</name>
+      <type>local</type>
+      <free>true</free>
+      <endpoint>http://localhost:11434</endpoint>
+    </provider>
+  </providers>
+  
+  <settings>
+    <theme>dark</theme>
+    <temperature>0.7</temperature>
+    <maxTokens>4096</maxTokens>
+    <autoSave>true</autoSave>
+  </settings>
+</config>
