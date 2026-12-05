@@ -91,10 +91,6 @@ export default function App() {
           </button>
           <span className="topbar-label">{inChat ? 'New chat' : 'Home'}</span>
           <div className="topbar-right">
-            <span className="status-pill">
-              <span className="status-dot" />
-              Connected
-            </span>
             <button
               className="icon-btn"
               type="button"
