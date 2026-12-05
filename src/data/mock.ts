@@ -2,7 +2,6 @@ export type Msg = {
   id: string;
   role: 'user' | 'assistant';
   text: string;
-  tool?: string;
 };
 
 export const PROJECTS = ['plume-web', 'heretic', 'mobile-app'];

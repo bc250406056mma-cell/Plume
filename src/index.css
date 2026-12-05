@@ -46,8 +46,6 @@
   --border: #ddd9cf;
   --border-strong: #cbc6bb;
   --composer-border: #d8d4ca;
-  --pill-border: #e2ded5;
-  --dot: #bc6c4b;
 
   --avatar-user-bg: #d7c5b5;
   --avatar-user-fg: #604d40;
@@ -89,8 +87,6 @@
   --border: #3a3833;
   --border-strong: #4a473f;
   --composer-border: #3a3833;
-  --pill-border: #3a3833;
-  --dot: #d4795a;
 
   --avatar-user-bg: #4a4038;
   --avatar-user-fg: #d8c7b8;
@@ -337,22 +333,6 @@ textarea {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.status-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--dot);
-  animation: breathe 2.4s ease-in-out infinite;
-}
-@keyframes breathe {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
 }
 .icon-btn {
   width: 32px;
@@ -651,22 +631,6 @@ textarea {
 }
 .msg.user .msg-text {
   color: var(--text);
-}
-.tool-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--pill-border);
-  border-radius: 8px;
-  padding: 6px 11px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-top: 12px;
-}
-.tool-status b {
-  font-weight: 600;
-  color: var(--text-name);
 }
 .typing {
   display: inline-flex;

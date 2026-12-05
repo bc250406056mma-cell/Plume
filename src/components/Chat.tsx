@@ -15,14 +15,6 @@ export default function Chat({ messages, thinking }: Props) {
             <div>
               <div className="msg-name">{m.role === 'assistant' ? 'Plume' : 'You'}</div>
               <div className="msg-text">{m.text}</div>
-              {m.tool && (
-                <div className="tool-status">
-                  <span className="status-dot" />
-                  <span>
-                    Exploring <b>{m.tool}</b>
-                  </span>
-                </div>
-              )}
             </div>
           </div>
         ))}

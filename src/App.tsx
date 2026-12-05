@@ -52,7 +52,6 @@ export default function App() {
             id: nextId(),
             role: 'assistant',
             text: MOCK_REPLY,
-            tool: 'plume-web',
           },
         ]);
       }, 1400),
