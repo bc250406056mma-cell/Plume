@@ -331,12 +331,6 @@ export default function App() {
         setRate={setRate}
         voices={voices}
         onTestVoice={testVoice}
-        installedSkills={installedSkills}
-        setInstalledSkills={setInstalledSkills}
-        skills={skills}
-        setSkills={setSkills}
-        customSkills={customSkills}
-        setCustomSkills={setCustomSkills}
       />
       {modelOpen && (
         <ModelPicker

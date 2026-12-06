@@ -142,6 +142,20 @@ export type FreeModel = {
   provider?: string;
 };
 
+export function vendorLabel(id: string): string {
+  const vendor = id.split('/')[0] ?? 'openrouter';
+  return vendor.charAt(0).toUpperCase() + vendor.slice(1);
+}
+
+export const freeToModelInfo = (f: FreeModel): ModelInfo => ({
+  id: f.id,
+  name: f.name,
+  description: f.description,
+  provider: 'openrouter',
+  providerName: vendorLabel(f.id),
+  context: f.context,
+});
+
 let freeCache: FreeModel[] | null = null;
 
 /** Live free-tier list from public/free-models.json (OpenRouter). */

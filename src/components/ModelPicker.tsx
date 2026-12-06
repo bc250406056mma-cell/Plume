@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Search, Sparkles, X } from 'lucide-react';
 import {
   formatContext,
+  freeToModelInfo,
   isFreeModel,
   loadFreeModels,
   loadModels,
@@ -15,20 +16,6 @@ type Props = {
   selected: string | null;
   onSelect: (m: ModelInfo) => void;
 };
-
-const freeToModelInfo = (f: FreeModel): ModelInfo => ({
-  id: f.id,
-  name: f.name,
-  description: f.description,
-  provider: 'openrouter',
-  providerName: vendorLabel(f.id),
-  context: f.context,
-});
-
-function vendorLabel(id: string): string {
-  const vendor = id.split('/')[0] ?? 'openrouter';
-  return vendor.charAt(0).toUpperCase() + vendor.slice(1);
-}
 
 export default function ModelPicker({ open, onClose, selected, onSelect }: Props) {
   const [models, setModels] = useState<ModelInfo[]>([]);

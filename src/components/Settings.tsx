@@ -8,7 +8,6 @@ import {
   Mic,
   Moon,
   Palette,
-  Puzzle,
   SlidersHorizontal,
   Sun,
   Trash2,
@@ -16,8 +15,6 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import SkillsMarket from './SkillsMarket';
-import type { CustomSkill } from '../data/skills';
 
 type Theme = 'light' | 'dark';
 
@@ -40,12 +37,6 @@ type Props = {
   setRate: (r: number) => void;
   voices: SpeechSynthesisVoice[];
   onTestVoice: () => void;
-  installedSkills: string[];
-  setInstalledSkills: (ids: string[]) => void;
-  skills: string[];
-  setSkills: (ids: string[]) => void;
-  customSkills: CustomSkill[];
-  setCustomSkills: (list: CustomSkill[]) => void;
 };
 
 const SECTIONS = [
@@ -53,7 +44,6 @@ const SECTIONS = [
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'general', label: 'General', icon: SlidersHorizontal },
   { id: 'voice', label: 'Voice', icon: Mic },
-  { id: 'skills', label: 'Skills', icon: Puzzle },
   { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard },
   { id: 'data', label: 'Data', icon: Database },
   { id: 'about', label: 'About', icon: Info },
@@ -80,12 +70,6 @@ export default function Settings({
   setRate,
   voices,
   onTestVoice,
-  installedSkills,
-  setInstalledSkills,
-  skills,
-  setSkills,
-  customSkills,
-  setCustomSkills,
 }: Props) {
   const [section, setSection] = useState<SectionId>('appearance');
 
@@ -317,17 +301,6 @@ export default function Settings({
                 </button>
               </div>
             </>
-          )}
-
-          {section === 'skills' && (
-            <SkillsMarket
-              installed={installedSkills}
-              setInstalled={setInstalledSkills}
-              enabled={skills}
-              setEnabled={setSkills}
-              custom={customSkills}
-              setCustom={setCustomSkills}
-            />
           )}
 
           {section === 'shortcuts' && (
