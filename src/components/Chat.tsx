@@ -1,11 +1,20 @@
+import { useEffect, useRef } from 'react';
 import { Feather } from 'lucide-react';
 import type { Msg } from '../data/mock';
 
 type Props = { messages: Msg[]; thinking: boolean };
 
 export default function Chat({ messages, thinking }: Props) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  // pin the view to the latest message / thinking indicator
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [messages, thinking]);
+
   return (
-    <div className="chat">
+    <div className="chat" ref={scrollRef}>
       <div className="chat-inner">
         {messages
           .filter((m) => m.text.length > 0)

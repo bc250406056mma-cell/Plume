@@ -666,9 +666,14 @@ textarea {
   color: #e08a70;
 }
 .typing {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   gap: 4px;
-  padding: 8px 0;
+  padding: 2px 0 4px;
+}
+/* keep the thinking dots tight under the name (not hanging below the avatar) */
+.msg-name + .typing {
+  margin-top: -4px;
 }
 .typing span {
   width: 5px;
