@@ -333,7 +333,10 @@ export default function Settings({
                   <div>
                     <div className="settings-row-label">ElevenLabs voice</div>
                     <div className="settings-row-desc">
-                      {elVoices.length} voice{elVoices.length === 1 ? '' : 's'} in your account
+                      {elVoices.length} neural voice{elVoices.length === 1 ? '' : 's'} ·{' '}
+                      {elVoices.every((v) => v.category === 'free')
+                        ? 'free on ElevenLabs'
+                        : 'from your account'}
                     </div>
                   </div>
                   <select
@@ -343,7 +346,7 @@ export default function Settings({
                   >
                     {elVoices.map((v: ElVoice) => (
                       <option key={v.id} value={v.id}>
-                        {v.name}
+                        {v.name} — {v.blurb ?? v.category}
                       </option>
                     ))}
                   </select>

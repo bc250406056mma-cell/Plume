@@ -151,12 +151,24 @@ function voiceApiPlugin(apiKey: string): Plugin {
   };
 }
 
-/** GET /api/voices → account voice list (empty + reason if the key/plan can't read them). */
+/** GET /api/voices → account voice list (falls back to client-side built-ins). */
 async function handleVoices(
   req: IncomingMessage,
   res: ServerResponse,
   apiKey: string,
 ): Promise<void> {
+  const reply = (payload: Record<string, unknown>) => {
+    if (res.headersSent) return;
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(payload));
+  };
+
+  if (!apiKey) {
+    reply({ ready: false, reason: 'no_key', voices: [] });
+    return;
+  }
+
   const ctrl = new AbortController();
   const onClose = () => {
     if (!res.writableEnded) ctrl.abort();
@@ -169,17 +181,16 @@ async function handleVoices(
     });
     const text = await upstream.text().catch(() => '');
     if (!upstream.ok) {
+      // The key exists and TTS works even when voices_read is missing
+      // (free-tier keys ship with tts+stt only) — the client then uses its
+      // built-in list of free-plan voices instead of an empty one.
       const reason =
-        upstream.status === 401
-          ? 'key_not_ready'
-          : upstream.status === 402
-            ? 'paid_plan_required'
-            : upstream.status === 403
-              ? 'key_not_ready'
-              : 'upstream_error';
-      res.statusCode = 200; // the app needs a readable payload either way
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ ready: false, reason, status: upstream.status, voices: [] }));
+        upstream.status === 402
+          ? 'paid_plan_required'
+          : upstream.status === 401 || upstream.status === 403
+            ? 'voices_read_missing'
+            : 'upstream_error';
+      reply({ ready: true, source: 'builtin', reason, voices: [] });
       return;
     }
     let parsed: { voices?: unknown[] } = {};
@@ -198,18 +209,10 @@ async function handleVoices(
           }))
           .filter((v) => v.id)
       : [];
-    res.statusCode = 200;
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ ready: true, voices }));
+    reply({ ready: true, source: 'api', voices });
   } catch (err) {
     if (ctrl.signal.aborted) return;
-    if (!res.headersSent) {
-      res.statusCode = 200;
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ ready: false, reason: 'network_error', voices: [] }));
-    } else {
-      res.end();
-    }
+    reply({ ready: false, reason: 'network_error', voices: [] });
   } finally {
     req.off('close', onClose);
   }

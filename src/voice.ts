@@ -2,32 +2,50 @@
 // speechSynthesis as a fallback when the ElevenLabs key/plan isn't ready.
 // The API key never reaches the browser; everything goes through /api/*.
 
+import { FREE_ELEVENLABS_VOICES, type FreeVoice } from './data/elevenlabs-voices';
+
 export type ElVoice = {
   id: string;
   name: string;
   category: string;
   labels?: Record<string, string>;
+  blurb?: string;
+  gender?: 'male' | 'female';
+  accent?: string;
 };
 
 export type VoiceStatus = {
   ready: boolean;
   reason?: string;
+  source?: 'api' | 'builtin';
   voices: ElVoice[];
 };
 
-export const DEFAULT_EL_VOICE = '21m00Tcm4TlvDq8ikWAM'; // Rachel (premade)
+export const DEFAULT_EL_VOICE = FREE_ELEVENLABS_VOICES[0].id; // Adam
 
-/** Load the account's ElevenLabs voices. Never throws. */
+const asElVoice = (v: FreeVoice): ElVoice => ({
+  id: v.id,
+  name: v.name,
+  category: 'free',
+  blurb: v.blurb,
+  gender: v.gender,
+  accent: v.accent,
+});
+
+/**
+ * Load ElevenLabs voices. If the key can't read the account list
+ * (free-tier keys ship without `voices_read`), fall back to the built-in
+ * list of voices that are verified to work on the free plan.
+ */
 export async function fetchVoices(): Promise<VoiceStatus> {
   try {
     const res = await fetch('/api/voices');
     if (!res.ok) return { ready: false, voices: [] };
     const j = (await res.json()) as Partial<VoiceStatus> & { voices?: ElVoice[] };
-    return {
-      ready: !!j.ready,
-      reason: j.reason,
-      voices: Array.isArray(j.voices) ? j.voices : [],
-    };
+    const ready = !!j.ready;
+    const apiVoices = Array.isArray(j.voices) ? j.voices : [];
+    const voices = apiVoices.length > 0 ? apiVoices : ready ? FREE_ELEVENLABS_VOICES.map(asElVoice) : [];
+    return { ready, reason: j.reason, source: apiVoices.length > 0 ? 'api' : 'builtin', voices };
   } catch {
     return { ready: false, voices: [] };
   }
@@ -129,10 +147,12 @@ export function stopAllSpeech(): void {
 /** Human label for why ElevenLabs isn't usable yet. */
 export function voiceStatusText(reason?: string): string {
   switch (reason) {
+    case 'no_key':
+      return 'Add an ElevenLabs API key to .env to unlock neural voices.';
+    case 'voices_read_missing':
+      return 'Using the 16 voices that are free on ElevenLabs.';
     case 'paid_plan_required':
-      return 'ElevenLabs free plan blocks library voices — using device voice.';
-    case 'key_not_ready':
-      return 'ElevenLabs key is missing voice permissions — using device voice.';
+      return 'ElevenLabs free plan — showing free voices only.';
     case 'network_error':
       return "Can't reach ElevenLabs — using device voice.";
     default:
