@@ -9,6 +9,7 @@ import {
   Lightbulb,
   Plus,
   Search,
+  Settings,
 } from 'lucide-react';
 import { CHANGES, PROJECTS, RECENTS } from '../data/mock';
 
@@ -81,7 +82,7 @@ export default function Sidebar({ open, onNewChat, onSearch, onClose }: Props) {
           </button>
         </div>
 
-        <button className="account" type="button">
+        <div className="account">
           <span className="account-avatar">G</span>
           <span>
             <span className="account-name" style={{ display: 'block' }}>
@@ -89,8 +90,13 @@ export default function Sidebar({ open, onNewChat, onSearch, onClose }: Props) {
             </span>
             <span className="account-plan">Free plan</span>
           </span>
-          <ChevronDown />
-        </button>
+          <span className="account-actions">
+            <button className="account-icon" type="button" title="Settings">
+              <Settings />
+            </button>
+            <ChevronDown className="account-chevron" />
+          </span>
+        </div>
       </aside>
     </>
   );

@@ -306,11 +306,38 @@ textarea {
   font-size: 11px;
   color: var(--text-tertiary);
 }
-.account .lucide-chevron-right {
+.account-actions {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.account-icon {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  border-radius: 7px;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.account-icon:hover {
+  background: var(--bg-primary);
+  color: var(--text);
+}
+.account-icon .lucide {
+  width: 14px;
+  height: 14px;
+}
+.account-chevron {
   width: 14px;
   height: 14px;
   color: var(--text-tertiary);
+  flex-shrink: 0;
 }
 
 /* ── Header ────────────────────────────────────────────── */

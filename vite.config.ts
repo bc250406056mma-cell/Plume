@@ -124,6 +124,10 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     plugins: [react(), chatApiPlugin(env.OPENROUTER_API_KEY ?? '')],
-    server: { port: 3000 },
+    server: {
+      port: 3000,
+      // Windows: chokidar crashes with EBUSY when dist/ changes mid-build
+      watch: { ignored: ['**/dist/**', '**/.git/**', '**/node_modules/**'] },
+    },
   };
 });
