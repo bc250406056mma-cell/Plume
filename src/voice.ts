@@ -1,0 +1,141 @@
+// Voice engine — ElevenLabs TTS through the Vite proxy, with device
+// speechSynthesis as a fallback when the ElevenLabs key/plan isn't ready.
+// The API key never reaches the browser; everything goes through /api/*.
+
+export type ElVoice = {
+  id: string;
+  name: string;
+  category: string;
+  labels?: Record<string, string>;
+};
+
+export type VoiceStatus = {
+  ready: boolean;
+  reason?: string;
+  voices: ElVoice[];
+};
+
+export const DEFAULT_EL_VOICE = '21m00Tcm4TlvDq8ikWAM'; // Rachel (premade)
+
+/** Load the account's ElevenLabs voices. Never throws. */
+export async function fetchVoices(): Promise<VoiceStatus> {
+  try {
+    const res = await fetch('/api/voices');
+    if (!res.ok) return { ready: false, voices: [] };
+    const j = (await res.json()) as Partial<VoiceStatus> & { voices?: ElVoice[] };
+    return {
+      ready: !!j.ready,
+      reason: j.reason,
+      voices: Array.isArray(j.voices) ? j.voices : [],
+    };
+  } catch {
+    return { ready: false, voices: [] };
+  }
+}
+
+type SpeakOpts = {
+  text: string;
+  voiceId: string;
+  /** 0.5 – 2, mapped to ElevenLabs voice_settings.speed */
+  speed: number;
+  stability?: number;
+  similarityBoost?: number;
+  style?: number;
+  signal?: AbortSignal;
+};
+
+/**
+ * Synthesize with ElevenLabs and play the returned mp3.
+ * Retries once without `speed` if the model rejects that field.
+ */
+export async function speakElevenLabs(opts: SpeakOpts): Promise<void> {
+  const body = (withSpeed: boolean) =>
+    JSON.stringify({
+      text: opts.text,
+      voice_id: opts.voiceId,
+      model_id: 'eleven_multilingual_v2',
+      ...(withSpeed && opts.speed !== 1 ? { speed: opts.speed } : {}),
+      stability: opts.stability ?? 0.5,
+      similarity_boost: opts.similarityBoost ?? 0.75,
+      style: opts.style ?? 0,
+    });
+
+  let res: Response;
+  try {
+    res = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: body(true),
+      signal: opts.signal,
+    });
+    if (res.status === 422 && opts.speed !== 1) {
+      res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: body(false),
+        signal: opts.signal,
+      });
+    }
+  } catch (err) {
+    if (opts.signal?.aborted) return;
+    throw new Error(String(err instanceof Error ? err.message : err));
+  }
+
+  if (!res.ok || !res.body) {
+    let detail = '';
+    try {
+      detail = (await res.text()).slice(0, 400);
+    } catch {
+      /* ignore */
+    }
+    throw new Error(`${res.status}: ${detail || 'ElevenLabs TTS failed'}`);
+  }
+
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  await new Promise<void>((resolve, reject) => {
+    const audio = new Audio(url);
+    const done = () => URL.revokeObjectURL(url);
+    audio.onended = () => {
+      done();
+      resolve();
+    };
+    audio.onerror = () => {
+      done();
+      reject(new Error('Playback failed'));
+    };
+    audio.play().catch((e) => {
+      done();
+      reject(e instanceof Error ? e : new Error(String(e)));
+    });
+  });
+}
+
+/** Device voice playback — the free fallback when ElevenLabs isn't connected. */
+export function speakDevice(text: string, voiceURI: string, rate: number): void {
+  if (typeof speechSynthesis === 'undefined' || !text.trim()) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = speechSynthesis.getVoices().find((x) => x.voiceURI === voiceURI);
+  if (v) u.voice = v;
+  u.rate = rate;
+  speechSynthesis.speak(u);
+}
+
+export function stopAllSpeech(): void {
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+}
+
+/** Human label for why ElevenLabs isn't usable yet. */
+export function voiceStatusText(reason?: string): string {
+  switch (reason) {
+    case 'paid_plan_required':
+      return 'ElevenLabs free plan blocks library voices — using device voice.';
+    case 'key_not_ready':
+      return 'ElevenLabs key is missing voice permissions — using device voice.';
+    case 'network_error':
+      return "Can't reach ElevenLabs — using device voice.";
+    default:
+      return 'ElevenLabs not connected — using device voice.';
+  }
+}

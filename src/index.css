@@ -1258,6 +1258,40 @@ textarea {
   border-radius: 50%;
   background: var(--accent);
 }
+.voice-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+  margin-bottom: 4px;
+}
+.voice-hint-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.voice-msg {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.spin {
+  animation: plume-spin 0.9s linear infinite;
+}
+@keyframes plume-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .skill-info {
   display: flex;
   align-items: center;

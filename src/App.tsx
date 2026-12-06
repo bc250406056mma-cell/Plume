@@ -16,19 +16,18 @@ import {
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
 import { friendlyError, streamChat } from './api';
+import {
+  DEFAULT_EL_VOICE,
+  fetchVoices,
+  speakDevice,
+  speakElevenLabs,
+  stopAllSpeech,
+  voiceStatusText,
+  type ElVoice,
+} from './voice';
 
 const SYSTEM_PROMPT =
   'You are Plume, a concise and helpful AI assistant. Keep answers clear and to the point.';
-
-const speak = (text: string, voiceURI: string, rate: number) => {
-  if (typeof speechSynthesis === 'undefined' || !text.trim()) return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  const v = speechSynthesis.getVoices().find((x) => x.voiceURI === voiceURI);
-  if (v) u.voice = v;
-  u.rate = rate;
-  speechSynthesis.speak(u);
-};
 
 export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -47,6 +46,11 @@ export default function App() {
   const [voiceOn, setVoiceOn] = useState(
     () => localStorage.getItem('plume-voice') === 'on',
   );
+  // ElevenLabs voice id (primary engine); empty = fall back to device voice.
+  const [elVoiceId, setElVoiceId] = useState(
+    () => localStorage.getItem('plume-voice-id') ?? '',
+  );
+  // Device voice URI — used only while ElevenLabs isn't connected.
   const [voiceURI, setVoiceURI] = useState(
     () => localStorage.getItem('plume-voice-uri') ?? '',
   );
@@ -54,7 +58,12 @@ export default function App() {
     const r = Number(localStorage.getItem('plume-voice-rate'));
     return r >= 0.5 && r <= 2 ? r : 1;
   });
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [deviceVoices, setDeviceVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [elVoices, setElVoices] = useState<ElVoice[]>([]);
+  const [elReady, setElReady] = useState(false);
+  const [elReason, setElReason] = useState<string | undefined>(undefined);
+  const [voiceWarn, setVoiceWarn] = useState<string | null>(null);
+  const elAbortRef = useRef<AbortController | null>(null);
   const [skills, setSkills] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem('plume-skills');
@@ -112,9 +121,10 @@ export default function App() {
 
   useEffect(() => {
     localStorage.setItem('plume-voice', voiceOn ? 'on' : 'off');
+    localStorage.setItem('plume-voice-id', elVoiceId);
     localStorage.setItem('plume-voice-uri', voiceURI);
     localStorage.setItem('plume-voice-rate', String(rate));
-  }, [voiceOn, voiceURI, rate]);
+  }, [voiceOn, elVoiceId, voiceURI, rate]);
 
   useEffect(() => {
     localStorage.setItem('plume-skills', JSON.stringify(skills));
@@ -128,13 +138,33 @@ export default function App() {
     localStorage.setItem('plume-skills-custom', JSON.stringify(customSkills));
   }, [customSkills]);
 
-  // load browser voices (async — refresh on voiceschanged)
+  // device voices (fallback engine) — refresh on voiceschanged
   useEffect(() => {
     if (typeof speechSynthesis === 'undefined') return;
-    const load = () => setVoices(speechSynthesis.getVoices());
+    const load = () => setDeviceVoices(speechSynthesis.getVoices());
     load();
     speechSynthesis.addEventListener('voiceschanged', load);
     return () => speechSynthesis.removeEventListener('voiceschanged', load);
+  }, []);
+
+  // ElevenLabs voices (primary engine)
+  const loadVoices = async () => {
+    const s = await fetchVoices();
+    setElReady(s.ready);
+    setElReason(s.reason);
+    setElVoices(s.voices);
+    if (s.ready) setVoiceWarn(null);
+    if (s.ready && s.voices.length > 0) {
+      setElVoiceId((prev) =>
+        prev && s.voices.some((v) => v.id === prev) ? prev : s.voices[0].id,
+      );
+    }
+    return s;
+  };
+
+  useEffect(() => {
+    void loadVoices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -147,6 +177,37 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // ---- unified speech: ElevenLabs first, device voice as fallback ----
+  const stopSpeech = () => {
+    elAbortRef.current?.abort();
+    elAbortRef.current = null;
+    stopAllSpeech();
+  };
+
+  const speak = (text: string) => {
+    if (!text.trim()) return;
+    stopSpeech();
+    if (elReady && elVoiceId) {
+      const ctrl = new AbortController();
+      elAbortRef.current = ctrl;
+      speakElevenLabs({ text, voiceId: elVoiceId, speed: rate, signal: ctrl.signal })
+        .then(() => setVoiceWarn(null))
+        .catch(() => {
+          if (ctrl.signal.aborted) return;
+          // ElevenLabs rejected it (plan/permission) — degrade to device voice
+          setVoiceWarn(
+            'ElevenLabs couldn’t play that voice (plan or permission) — used your device voice instead.',
+          );
+          speakDevice(text, voiceURI, rate);
+        })
+        .finally(() => {
+          if (elAbortRef.current === ctrl) elAbortRef.current = null;
+        });
+      return;
+    }
+    speakDevice(text, voiceURI, rate);
+  };
 
   const send = (text: string) => {
     const userMsg: Msg = { id: nextId(), role: 'user', text };
@@ -186,7 +247,7 @@ export default function App() {
           },
         });
         setThinking(false);
-        if (voiceOn && full.trim()) speak(full, voiceURI, rate);
+        if (voiceOn && full.trim()) speak(full);
         // stream ended with no content at all
         setMessages((prev) => {
           const cur = prev.find((m) => m.id === assistantId);
@@ -217,14 +278,21 @@ export default function App() {
   const newChat = () => {
     abortRef.current?.abort();
     abortRef.current = null;
-    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+    stopSpeech();
     setMessages([]);
     setThinking(false);
     setSidebarOpen(false);
   };
 
   const testVoice = () =>
-    speak('Hello! This is Plume speaking. How can I help you today?', voiceURI, rate);
+    speak('Hello! This is Plume speaking. How can I help you today?');
+
+  const onVoiceCreated = (voiceId: string) => {
+    setElVoiceId(voiceId);
+    setElReady(true);
+    setElReason(undefined);
+    void loadVoices();
+  };
 
   const exportChat = () => {
     const data = {
@@ -325,12 +393,19 @@ export default function App() {
         onExport={exportChat}
         voiceOn={voiceOn}
         setVoiceOn={setVoiceOn}
+        elVoices={elVoices}
+        elReady={elReady}
+        elReason={elReason}
+        elVoiceId={elVoiceId}
+        setElVoiceId={setElVoiceId}
         voiceURI={voiceURI}
         setVoiceURI={setVoiceURI}
+        deviceVoices={deviceVoices}
         rate={rate}
         setRate={setRate}
-        voices={voices}
         onTestVoice={testVoice}
+        onVoiceCreated={onVoiceCreated}
+        voiceWarn={voiceWarn}
       />
       {modelOpen && (
         <ModelPicker

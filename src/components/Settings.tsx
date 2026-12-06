@@ -5,16 +5,20 @@ import {
   Download,
   Info,
   Keyboard,
+  Loader2,
   Mic,
   Moon,
   Palette,
+  Play,
   SlidersHorizontal,
   Sun,
   Trash2,
   User,
   Volume2,
+  Wand2,
   X,
 } from 'lucide-react';
+import { voiceStatusText, type ElVoice } from '../voice';
 
 type Theme = 'light' | 'dark';
 
@@ -31,12 +35,19 @@ type Props = {
   onExport: () => void;
   voiceOn: boolean;
   setVoiceOn: (v: boolean) => void;
+  elVoices: ElVoice[];
+  elReady: boolean;
+  elReason?: string;
+  elVoiceId: string;
+  setElVoiceId: (id: string) => void;
   voiceURI: string;
   setVoiceURI: (v: string) => void;
+  deviceVoices: SpeechSynthesisVoice[];
   rate: number;
   setRate: (r: number) => void;
-  voices: SpeechSynthesisVoice[];
   onTestVoice: () => void;
+  onVoiceCreated: (voiceId: string) => void;
+  voiceWarn?: string | null;
 };
 
 const SECTIONS = [
@@ -64,14 +75,66 @@ export default function Settings({
   onExport,
   voiceOn,
   setVoiceOn,
+  elVoices,
+  elReady,
+  elReason,
+  elVoiceId,
+  setElVoiceId,
   voiceURI,
   setVoiceURI,
+  deviceVoices,
   rate,
   setRate,
-  voices,
   onTestVoice,
+  onVoiceCreated,
+  voiceWarn,
 }: Props) {
   const [section, setSection] = useState<SectionId>('appearance');
+  const [designing, setDesigning] = useState(false);
+  const [designMsg, setDesignMsg] = useState<string | null>(null);
+
+  const createVoice = async () => {
+    if (designing) return;
+    setDesigning(true);
+    setDesignMsg(null);
+    try {
+      const res = await fetch('/api/voice-design', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text:
+            'Hi, I am Plume, your friendly AI assistant. I can write code, explain ideas, draft messages, and help you think through hard problems. Every reply is written from scratch for you, in your own words, at your own pace, with care.',
+          description: 'Warm, friendly assistant voice for Plume',
+          name: 'Plume Voice',
+        }),
+      });
+      const j = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      if (!res.ok) {
+        const detail =
+          typeof j?.detail === 'string'
+            ? j.detail
+            : (j?.detail as { message?: string })?.message ??
+              (typeof j?.error === 'string' ? j.error : '');
+        setDesignMsg(`Couldn't create voice — ${detail || String(res.status)}`);
+        return;
+      }
+      const id = String(j?.voice_id ?? '');
+      if (!id) {
+        setDesignMsg('Voice created, but no id came back.');
+        return;
+      }
+      setDesignMsg('Custom voice created ✓');
+      onVoiceCreated(id);
+    } catch (err) {
+      setDesignMsg(
+        `Couldn't reach the server — ${String(
+          err instanceof Error ? err.message : err,
+        )}`,
+      );
+    } finally {
+      setDesigning(false);
+    }
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -232,8 +295,22 @@ export default function Settings({
             <>
               <h2 className="settings-heading">Voice</h2>
               <p className="settings-sub">
-                Speech playback uses your browser&rsquo;s built-in engine — no API needed.
+                {elReady
+                  ? 'Replies are spoken with ElevenLabs neural voices.'
+                  : 'ElevenLabs isn’t connected yet, so Plume uses your device voice.'}
               </p>
+              {!elReady && (
+                <div className="voice-hint">
+                  <span className="voice-hint-dot" />
+                  <span>{voiceStatusText(elReason)}</span>
+                </div>
+              )}
+              {voiceWarn && (
+                <div className="voice-hint">
+                  <span className="voice-hint-dot" />
+                  <span>{voiceWarn}</span>
+                </div>
+              )}
               <div className="settings-row">
                 <div>
                   <div className="settings-row-label">Read replies aloud</div>
@@ -250,27 +327,57 @@ export default function Settings({
                   <span className="switch-thumb" />
                 </button>
               </div>
+
+              {elReady && (
+                <div className="settings-row">
+                  <div>
+                    <div className="settings-row-label">ElevenLabs voice</div>
+                    <div className="settings-row-desc">
+                      {elVoices.length} voice{elVoices.length === 1 ? '' : 's'} in your account
+                    </div>
+                  </div>
+                  <select
+                    className="settings-select"
+                    value={elVoiceId}
+                    onChange={(e) => setElVoiceId(e.target.value)}
+                  >
+                    {elVoices.map((v: ElVoice) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div className="settings-row">
                 <div>
-                  <div className="settings-row-label">Voice</div>
+                  <div className="settings-row-label">
+                    {elReady ? 'Fallback voice' : 'Voice'}
+                  </div>
                   <div className="settings-row-desc">
-                    {voices.length} system voice{voices.length === 1 ? '' : 's'} available
+                    {elReady
+                      ? 'Used if ElevenLabs is unreachable'
+                      : `${deviceVoices.length} system voice${
+                          deviceVoices.length === 1 ? '' : 's'
+                        } available`}
                   </div>
                 </div>
                 <select
                   className="settings-select"
                   value={voiceURI}
-                  disabled={!voices.length}
+                  disabled={!deviceVoices.length}
                   onChange={(e) => setVoiceURI(e.target.value)}
                 >
                   <option value="">Default voice</option>
-                  {voices.map((v) => (
+                  {deviceVoices.map((v) => (
                     <option key={v.voiceURI} value={v.voiceURI}>
                       {v.name} · {v.lang}
                     </option>
                   ))}
                 </select>
               </div>
+
               <div className="settings-row">
                 <div>
                   <div className="settings-row-label">Speech rate</div>
@@ -290,6 +397,7 @@ export default function Settings({
                   <span className="settings-row-value">{rate.toFixed(1)}×</span>
                 </div>
               </div>
+
               <div className="settings-row">
                 <div>
                   <div className="settings-row-label">Test</div>
@@ -300,6 +408,31 @@ export default function Settings({
                   Play sample
                 </button>
               </div>
+
+              {elReady && (
+                <div className="settings-row">
+                  <div>
+                    <div className="settings-row-label">Create custom voice</div>
+                    <div className="settings-row-desc">
+                      Design a new voice from a short sample (free tier: 10 voices)
+                    </div>
+                  </div>
+                  <button
+                    className="settings-btn"
+                    type="button"
+                    disabled={designing}
+                    onClick={() => void createVoice()}
+                  >
+                    {designing ? (
+                      <Loader2 className="spin" style={{ width: 13, height: 13, marginRight: 6 }} />
+                    ) : (
+                      <Wand2 style={{ width: 13, height: 13, marginRight: 6, verticalAlign: -2 }} />
+                    )}
+                    {designing ? 'Designing…' : 'Design voice'}
+                  </button>
+                </div>
+              )}
+              {designMsg && <p className="voice-msg">{designMsg}</p>}
             </>
           )}
 
