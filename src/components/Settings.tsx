@@ -369,7 +369,10 @@ export default function Settings({
               </div>
               <div className="settings-row">
                 <div className="settings-row-label">Toggle theme</div>
-                <span className="kbd">🌙 top bar</span>
+                <span className="kbd">
+                  <Moon style={{ width: 12, height: 12, marginRight: 5, verticalAlign: -1.5 }} />
+                  top bar
+                </span>
               </div>
             </>
           )}

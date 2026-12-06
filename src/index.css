@@ -1260,6 +1260,9 @@ textarea {
   border-radius: 5px;
   padding: 2px 7px;
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 .theme-cards {
   display: flex;
