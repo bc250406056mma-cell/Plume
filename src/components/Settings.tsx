@@ -5,14 +5,18 @@ import {
   Download,
   Info,
   Keyboard,
+  Mic,
   Moon,
   Palette,
+  Puzzle,
   SlidersHorizontal,
   Sun,
   Trash2,
   User,
+  Volume2,
   X,
 } from 'lucide-react';
+import { SKILLS } from '../data/skills';
 
 type Theme = 'light' | 'dark';
 
@@ -27,12 +31,24 @@ type Props = {
   name: string;
   setName: (n: string) => void;
   onExport: () => void;
+  voiceOn: boolean;
+  setVoiceOn: (v: boolean) => void;
+  voiceURI: string;
+  setVoiceURI: (v: string) => void;
+  rate: number;
+  setRate: (r: number) => void;
+  voices: SpeechSynthesisVoice[];
+  onTestVoice: () => void;
+  skills: string[];
+  onToggleSkill: (id: string) => void;
 };
 
 const SECTIONS = [
   { id: 'profile', label: 'Profile', icon: User },
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'general', label: 'General', icon: SlidersHorizontal },
+  { id: 'voice', label: 'Voice', icon: Mic },
+  { id: 'skills', label: 'Skills', icon: Puzzle },
   { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard },
   { id: 'data', label: 'Data', icon: Database },
   { id: 'about', label: 'About', icon: Info },
@@ -51,6 +67,16 @@ export default function Settings({
   name,
   setName,
   onExport,
+  voiceOn,
+  setVoiceOn,
+  voiceURI,
+  setVoiceURI,
+  rate,
+  setRate,
+  voices,
+  onTestVoice,
+  skills,
+  onToggleSkill,
 }: Props) {
   const [section, setSection] = useState<SectionId>('appearance');
 
@@ -206,6 +232,118 @@ export default function Settings({
                   Start new chat
                 </button>
               </div>
+            </>
+          )}
+
+          {section === 'voice' && (
+            <>
+              <h2 className="settings-heading">Voice</h2>
+              <p className="settings-sub">
+                Speech playback uses your browser&rsquo;s built-in engine — no API needed.
+              </p>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Read replies aloud</div>
+                  <div className="settings-row-desc">Plume speaks each finished response aloud</div>
+                </div>
+                <button
+                  className={`switch${voiceOn ? ' on' : ''}`}
+                  type="button"
+                  role="switch"
+                  aria-checked={voiceOn}
+                  aria-label="Read replies aloud"
+                  onClick={() => setVoiceOn(!voiceOn)}
+                >
+                  <span className="switch-thumb" />
+                </button>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Voice</div>
+                  <div className="settings-row-desc">
+                    {voices.length} system voice{voices.length === 1 ? '' : 's'} available
+                  </div>
+                </div>
+                <select
+                  className="settings-select"
+                  value={voiceURI}
+                  disabled={!voices.length}
+                  onChange={(e) => setVoiceURI(e.target.value)}
+                >
+                  <option value="">Default voice</option>
+                  {voices.map((v) => (
+                    <option key={v.voiceURI} value={v.voiceURI}>
+                      {v.name} · {v.lang}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Speech rate</div>
+                  <div className="settings-row-desc">How fast replies are spoken</div>
+                </div>
+                <div className="settings-rate">
+                  <input
+                    className="settings-range"
+                    type="range"
+                    min={0.5}
+                    max={2}
+                    step={0.1}
+                    value={rate}
+                    aria-label="Speech rate"
+                    onChange={(e) => setRate(Number(e.target.value))}
+                  />
+                  <span className="settings-row-value">{rate.toFixed(1)}×</span>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Test</div>
+                  <div className="settings-row-desc">Preview the selected voice</div>
+                </div>
+                <button className="settings-btn" type="button" onClick={onTestVoice}>
+                  <Volume2 style={{ width: 13, height: 13, marginRight: 6, verticalAlign: -2 }} />
+                  Play sample
+                </button>
+              </div>
+            </>
+          )}
+
+          {section === 'skills' && (
+            <>
+              <h2 className="settings-heading">Skills</h2>
+              <p className="settings-sub">
+                {skills.length} of {SKILLS.length} enabled — skills are added to Plume&rsquo;s
+                instructions.
+              </p>
+              {SKILLS.map((s) => {
+                const Icon = s.icon;
+                const on = skills.includes(s.id);
+                return (
+                  <div className="settings-row" key={s.id}>
+                    <div className="skill-info">
+                      <span className={`skill-icon${on ? ' on' : ''}`}>
+                        <Icon />
+                      </span>
+                      <div>
+                        <div className="settings-row-label">{s.label}</div>
+                        <div className="settings-row-desc">{s.desc}</div>
+                      </div>
+                    </div>
+                    <button
+                      className={`switch${on ? ' on' : ''}`}
+                      type="button"
+                      role="switch"
+                      aria-checked={on}
+                      aria-label={s.label}
+                      onClick={() => onToggleSkill(s.id)}
+                    >
+                      <span className="switch-thumb" />
+                    </button>
+                  </div>
+                );
+              })}
             </>
           )}
 

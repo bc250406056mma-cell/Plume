@@ -1142,6 +1142,116 @@ textarea {
 .settings-input::placeholder {
   color: var(--text-tertiary);
 }
+.switch {
+  width: 36px;
+  height: 20px;
+  flex-shrink: 0;
+  position: relative;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.switch.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s ease;
+}
+.switch.on .switch-thumb {
+  transform: translateX(16px);
+}
+.settings-select {
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text);
+  font-size: 12.5px;
+  font-family: inherit;
+  padding: 7px 9px;
+  border-radius: 8px;
+  max-width: 250px;
+  cursor: pointer;
+  transition: border-color 0.12s ease;
+}
+.settings-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.settings-select:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.settings-rate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.settings-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 120px;
+  height: 4px;
+  border-radius: 3px;
+  background: var(--border-strong);
+  outline: none;
+  cursor: pointer;
+  accent-color: var(--accent);
+}
+.settings-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+.settings-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bg-card);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.skill-info {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+.skill-icon {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+.skill-icon .lucide {
+  width: 15px;
+  height: 15px;
+}
+.skill-icon.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .kbd {
   font-size: 11px;
   color: var(--text-tertiary);

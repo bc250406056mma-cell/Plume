@@ -14,10 +14,21 @@ import {
   resolveOpenRouterId,
   type ModelInfo,
 } from './data/models';
+import { SKILLS } from './data/skills';
 import { friendlyError, streamChat } from './api';
 
 const SYSTEM_PROMPT =
   'You are Plume, a concise and helpful AI assistant. Keep answers clear and to the point.';
+
+const speak = (text: string, voiceURI: string, rate: number) => {
+  if (typeof speechSynthesis === 'undefined' || !text.trim()) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const v = speechSynthesis.getVoices().find((x) => x.voiceURI === voiceURI);
+  if (v) u.voice = v;
+  u.rate = rate;
+  speechSynthesis.speak(u);
+};
 
 export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -33,11 +44,39 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [model, setModel] = useState<ModelInfo | null>(DEFAULT_MODEL_INFO);
   const [name, setName] = useState(() => localStorage.getItem('plume-name') ?? 'Guest');
+  const [voiceOn, setVoiceOn] = useState(
+    () => localStorage.getItem('plume-voice') === 'on',
+  );
+  const [voiceURI, setVoiceURI] = useState(
+    () => localStorage.getItem('plume-voice-uri') ?? '',
+  );
+  const [rate, setRate] = useState(() => {
+    const r = Number(localStorage.getItem('plume-voice-rate'));
+    return r >= 0.5 && r <= 2 ? r : 1;
+  });
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [skills, setSkills] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('plume-skills');
+      if (raw) return JSON.parse(raw) as string[];
+    } catch {
+      /* ignore corrupt storage */
+    }
+    return ['code-review', 'explain'];
+  });
   const abortRef = useRef<AbortController | null>(null);
 
   const modelLabel = model ? model.name : undefined;
 
   const inChat = messages.length > 0;
+
+  const skillLabels = SKILLS.filter((s) => skills.includes(s.id)).map((s) => s.label);
+  const systemPrompt =
+    skillLabels.length > 0
+      ? `${SYSTEM_PROMPT} The user has enabled these skills: ${skillLabels.join(
+          ', ',
+        )}. Apply them when relevant.`
+      : SYSTEM_PROMPT;
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -48,6 +87,25 @@ export default function App() {
     const trimmed = name.trim();
     localStorage.setItem('plume-name', trimmed || 'Guest');
   }, [name]);
+
+  useEffect(() => {
+    localStorage.setItem('plume-voice', voiceOn ? 'on' : 'off');
+    localStorage.setItem('plume-voice-uri', voiceURI);
+    localStorage.setItem('plume-voice-rate', String(rate));
+  }, [voiceOn, voiceURI, rate]);
+
+  useEffect(() => {
+    localStorage.setItem('plume-skills', JSON.stringify(skills));
+  }, [skills]);
+
+  // load browser voices (async — refresh on voiceschanged)
+  useEffect(() => {
+    if (typeof speechSynthesis === 'undefined') return;
+    const load = () => setVoices(speechSynthesis.getVoices());
+    load();
+    speechSynthesis.addEventListener('voiceschanged', load);
+    return () => speechSynthesis.removeEventListener('voiceschanged', load);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -73,17 +131,19 @@ export default function App() {
 
     void (async () => {
       let firstDelta = true;
+      let full = '';
       try {
         const all = await loadModels();
         const modelId = resolveOpenRouterId(model, all);
         await streamChat({
           model: modelId,
           messages: [
-            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'system', content: systemPrompt },
             ...history.map((m) => ({ role: m.role, content: m.text })),
           ],
           signal: ctrl.signal,
           onDelta: (delta) => {
+            full += delta;
             if (firstDelta) {
               firstDelta = false;
               setThinking(false);
@@ -96,6 +156,7 @@ export default function App() {
           },
         });
         setThinking(false);
+        if (voiceOn && full.trim()) speak(full, voiceURI, rate);
         // stream ended with no content at all
         setMessages((prev) => {
           const cur = prev.find((m) => m.id === assistantId);
@@ -126,10 +187,19 @@ export default function App() {
   const newChat = () => {
     abortRef.current?.abort();
     abortRef.current = null;
+    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
     setMessages([]);
     setThinking(false);
     setSidebarOpen(false);
   };
+
+  const toggleSkill = (id: string) =>
+    setSkills((prev) =>
+      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
+    );
+
+  const testVoice = () =>
+    speak('Hello! This is Plume speaking. How can I help you today?', voiceURI, rate);
 
   const exportChat = () => {
     const data = {
@@ -228,6 +298,16 @@ export default function App() {
         name={name}
         setName={setName}
         onExport={exportChat}
+        voiceOn={voiceOn}
+        setVoiceOn={setVoiceOn}
+        voiceURI={voiceURI}
+        setVoiceURI={setVoiceURI}
+        rate={rate}
+        setRate={setRate}
+        voices={voices}
+        onTestVoice={testVoice}
+        skills={skills}
+        onToggleSkill={toggleSkill}
       />
       {modelOpen && (
         <ModelPicker
