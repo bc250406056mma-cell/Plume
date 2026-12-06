@@ -90,6 +90,12 @@ export default function Settings({
   voiceWarn,
 }: Props) {
   const [section, setSection] = useState<SectionId>('appearance');
+
+  // On phones the section nav scrolls sideways — keep the active chip visible.
+  useEffect(() => {
+    const el = document.querySelector('.settings-nav-item.active');
+    el?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+  }, [section]);
   const [designing, setDesigning] = useState(false);
   const [designMsg, setDesignMsg] = useState<string | null>(null);
 

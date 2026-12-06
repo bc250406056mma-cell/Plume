@@ -112,6 +112,10 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('plume-theme', theme);
+    // mobile browser chrome (address bar) follows the app theme
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute('content', theme === 'dark' ? '#232220' : '#faf9f6');
   }, [theme]);
 
   useEffect(() => {
