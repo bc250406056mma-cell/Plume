@@ -6,6 +6,7 @@ import Chat from './components/Chat';
 import Composer from './components/Composer';
 import SearchModal from './components/SearchModal';
 import ModelPicker from './components/ModelPicker';
+import Settings from './components/Settings';
 import { nextId, type Msg } from './data/mock';
 import {
   DEFAULT_MODEL_INFO,
@@ -29,7 +30,9 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [model, setModel] = useState<ModelInfo | null>(DEFAULT_MODEL_INFO);
+  const [name, setName] = useState(() => localStorage.getItem('plume-name') ?? 'Guest');
   const abortRef = useRef<AbortController | null>(null);
 
   const modelLabel = model ? model.name : undefined;
@@ -40,6 +43,11 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('plume-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const trimmed = name.trim();
+    localStorage.setItem('plume-name', trimmed || 'Guest');
+  }, [name]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -123,16 +131,39 @@ export default function App() {
     setSidebarOpen(false);
   };
 
+  const exportChat = () => {
+    const data = {
+      app: 'Plume',
+      exportedAt: new Date().toISOString(),
+      model: modelLabel ?? DEFAULT_MODEL_INFO.name,
+      messages: messages.map((m) => ({ role: m.role, text: m.text })),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `plume-chat-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="app">
       <Sidebar
         open={sidebarOpen}
+        name={name}
         onNewChat={newChat}
         onSearch={() => {
           setSearchOpen(true);
           setSidebarOpen(false);
         }}
         onClose={() => setSidebarOpen(false)}
+        onSettings={() => {
+          setSettingsOpen(true);
+          setSidebarOpen(false);
+        }}
       />
 
       <div className="main">
@@ -160,7 +191,7 @@ export default function App() {
 
         {inChat ? (
           <>
-            <Chat messages={messages} thinking={thinking} />
+            <Chat messages={messages} thinking={thinking} userName={name} />
             <div className="chat-footer">
               <Composer
                 onSend={send}
@@ -183,6 +214,21 @@ export default function App() {
       </div>
 
       {searchOpen && <SearchModal onClose={() => setSearchOpen(false)} />}
+      <Settings
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        theme={theme}
+        setTheme={setTheme}
+        defaultModel={modelLabel ?? DEFAULT_MODEL_INFO.name}
+        onPickModel={() => {
+          setSettingsOpen(false);
+          setModelOpen(true);
+        }}
+        onNewChat={newChat}
+        name={name}
+        setName={setName}
+        onExport={exportChat}
+      />
       {modelOpen && (
         <ModelPicker
           open={modelOpen}

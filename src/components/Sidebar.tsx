@@ -15,9 +15,11 @@ import { CHANGES, PROJECTS, RECENTS } from '../data/mock';
 
 type Props = {
   open: boolean;
+  name: string;
   onNewChat: () => void;
   onSearch: () => void;
   onClose: () => void;
+  onSettings: () => void;
 };
 
 const CHIP_ICONS: Record<string, typeof Code2> = {
@@ -29,7 +31,14 @@ const CHIP_ICONS: Record<string, typeof Code2> = {
 
 export const chipIcon = (name: string) => CHIP_ICONS[name] ?? Code2;
 
-export default function Sidebar({ open, onNewChat, onSearch, onClose }: Props) {
+export default function Sidebar({
+  open,
+  name,
+  onNewChat,
+  onSearch,
+  onClose,
+  onSettings,
+}: Props) {
   return (
     <>
       {open && <div className="sidebar-scrim" onClick={onClose} />}
@@ -83,15 +92,22 @@ export default function Sidebar({ open, onNewChat, onSearch, onClose }: Props) {
         </div>
 
         <div className="account">
-          <span className="account-avatar">G</span>
+          <span className="account-avatar">
+            {name.trim().charAt(0).toUpperCase() || 'G'}
+          </span>
           <span>
             <span className="account-name" style={{ display: 'block' }}>
-              Guest
+              {name || 'Guest'}
             </span>
             <span className="account-plan">Free plan</span>
           </span>
           <span className="account-actions">
-            <button className="account-icon" type="button" title="Settings">
+            <button
+              className="account-icon"
+              type="button"
+              title="Settings"
+              onClick={onSettings}
+            >
               <Settings />
             </button>
             <ChevronDown className="account-chevron" />

@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import { Feather } from 'lucide-react';
 import type { Msg } from '../data/mock';
 
-type Props = { messages: Msg[]; thinking: boolean };
+type Props = { messages: Msg[]; thinking: boolean; userName: string };
 
-export default function Chat({ messages, thinking }: Props) {
+export default function Chat({ messages, thinking, userName }: Props) {
+  const initial = userName.trim().charAt(0).toUpperCase() || 'G';
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // pin the view to the latest message / thinking indicator
@@ -21,10 +22,12 @@ export default function Chat({ messages, thinking }: Props) {
           .map((m) => (
             <div key={m.id} className={`msg ${m.role}`}>
               <div className={`msg-avatar ${m.role}`}>
-                {m.role === 'assistant' ? <Feather /> : 'G'}
+                {m.role === 'assistant' ? <Feather /> : initial}
               </div>
               <div>
-                <div className="msg-name">{m.role === 'assistant' ? 'Plume' : 'You'}</div>
+                <div className="msg-name">
+                  {m.role === 'assistant' ? 'Plume' : userName || 'You'}
+                </div>
                 <div className={m.error ? 'msg-text error' : 'msg-text'}>{m.text}</div>
               </div>
             </div>
