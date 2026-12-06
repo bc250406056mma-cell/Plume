@@ -14,7 +14,7 @@ import {
   resolveOpenRouterId,
   type ModelInfo,
 } from './data/models';
-import { SKILLS } from './data/skills';
+import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
 import { friendlyError, streamChat } from './api';
 
 const SYSTEM_PROMPT =
@@ -64,13 +64,35 @@ export default function App() {
     }
     return ['code-review', 'explain'];
   });
+  const [installedSkills, setInstalledSkills] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('plume-skills-installed');
+      if (raw) return JSON.parse(raw) as string[];
+    } catch {
+      /* ignore corrupt storage */
+    }
+    return DEFAULT_INSTALLED;
+  });
+  const [customSkills, setCustomSkills] = useState<CustomSkill[]>(() => {
+    try {
+      const raw = localStorage.getItem('plume-skills-custom');
+      if (raw) return JSON.parse(raw) as CustomSkill[];
+    } catch {
+      /* ignore corrupt storage */
+    }
+    return [];
+  });
   const abortRef = useRef<AbortController | null>(null);
 
   const modelLabel = model ? model.name : undefined;
 
   const inChat = messages.length > 0;
 
-  const skillLabels = SKILLS.filter((s) => skills.includes(s.id)).map((s) => s.label);
+  const activeIds = new Set(installedSkills);
+  const skillLabels = [
+    ...SKILLS.filter((s) => activeIds.has(s.id) && skills.includes(s.id)).map((s) => s.label),
+    ...customSkills.filter((c) => skills.includes(c.id)).map((c) => c.label),
+  ];
   const systemPrompt =
     skillLabels.length > 0
       ? `${SYSTEM_PROMPT} The user has enabled these skills: ${skillLabels.join(
@@ -97,6 +119,14 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('plume-skills', JSON.stringify(skills));
   }, [skills]);
+
+  useEffect(() => {
+    localStorage.setItem('plume-skills-installed', JSON.stringify(installedSkills));
+  }, [installedSkills]);
+
+  useEffect(() => {
+    localStorage.setItem('plume-skills-custom', JSON.stringify(customSkills));
+  }, [customSkills]);
 
   // load browser voices (async — refresh on voiceschanged)
   useEffect(() => {
@@ -192,11 +222,6 @@ export default function App() {
     setThinking(false);
     setSidebarOpen(false);
   };
-
-  const toggleSkill = (id: string) =>
-    setSkills((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id],
-    );
 
   const testVoice = () =>
     speak('Hello! This is Plume speaking. How can I help you today?', voiceURI, rate);
@@ -306,8 +331,12 @@ export default function App() {
         setRate={setRate}
         voices={voices}
         onTestVoice={testVoice}
+        installedSkills={installedSkills}
+        setInstalledSkills={setInstalledSkills}
         skills={skills}
-        onToggleSkill={toggleSkill}
+        setSkills={setSkills}
+        customSkills={customSkills}
+        setCustomSkills={setCustomSkills}
       />
       {modelOpen && (
         <ModelPicker

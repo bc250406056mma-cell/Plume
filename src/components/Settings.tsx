@@ -16,7 +16,8 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { SKILLS } from '../data/skills';
+import SkillsMarket from './SkillsMarket';
+import type { CustomSkill } from '../data/skills';
 
 type Theme = 'light' | 'dark';
 
@@ -39,8 +40,12 @@ type Props = {
   setRate: (r: number) => void;
   voices: SpeechSynthesisVoice[];
   onTestVoice: () => void;
+  installedSkills: string[];
+  setInstalledSkills: (ids: string[]) => void;
   skills: string[];
-  onToggleSkill: (id: string) => void;
+  setSkills: (ids: string[]) => void;
+  customSkills: CustomSkill[];
+  setCustomSkills: (list: CustomSkill[]) => void;
 };
 
 const SECTIONS = [
@@ -75,8 +80,12 @@ export default function Settings({
   setRate,
   voices,
   onTestVoice,
+  installedSkills,
+  setInstalledSkills,
   skills,
-  onToggleSkill,
+  setSkills,
+  customSkills,
+  setCustomSkills,
 }: Props) {
   const [section, setSection] = useState<SectionId>('appearance');
 
@@ -311,40 +320,14 @@ export default function Settings({
           )}
 
           {section === 'skills' && (
-            <>
-              <h2 className="settings-heading">Skills</h2>
-              <p className="settings-sub">
-                {skills.length} of {SKILLS.length} enabled — skills are added to Plume&rsquo;s
-                instructions.
-              </p>
-              {SKILLS.map((s) => {
-                const Icon = s.icon;
-                const on = skills.includes(s.id);
-                return (
-                  <div className="settings-row" key={s.id}>
-                    <div className="skill-info">
-                      <span className={`skill-icon${on ? ' on' : ''}`}>
-                        <Icon />
-                      </span>
-                      <div>
-                        <div className="settings-row-label">{s.label}</div>
-                        <div className="settings-row-desc">{s.desc}</div>
-                      </div>
-                    </div>
-                    <button
-                      className={`switch${on ? ' on' : ''}`}
-                      type="button"
-                      role="switch"
-                      aria-checked={on}
-                      aria-label={s.label}
-                      onClick={() => onToggleSkill(s.id)}
-                    >
-                      <span className="switch-thumb" />
-                    </button>
-                  </div>
-                );
-              })}
-            </>
+            <SkillsMarket
+              installed={installedSkills}
+              setInstalled={setInstalledSkills}
+              enabled={skills}
+              setEnabled={setSkills}
+              custom={customSkills}
+              setCustom={setCustomSkills}
+            />
           )}
 
           {section === 'shortcuts' && (
