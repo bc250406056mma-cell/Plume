@@ -123,6 +123,57 @@ export const SUGGESTED_MODELS = [
   'deepseek-v3',
 ];
 
+/** Known-good default: free tier, chat-capable, verified working. */
+export const DEFAULT_FREE_MODEL = 'nvidia/nemotron-3.5-lightning:free';
+
+export const DEFAULT_MODEL_INFO: ModelInfo = {
+  id: DEFAULT_FREE_MODEL,
+  name: 'Nemotron 3.5 Lightning (free)',
+  provider: 'openrouter',
+  providerName: 'OpenRouter',
+  description: 'Fast free model — works with the free-tier key',
+};
+
+export type FreeModel = {
+  id: string;
+  name: string;
+  description?: string;
+  context?: number;
+  provider?: string;
+};
+
+let freeCache: FreeModel[] | null = null;
+
+/** Live free-tier list from public/free-models.json (OpenRouter). */
+export async function loadFreeModels(): Promise<FreeModel[]> {
+  if (freeCache) return freeCache;
+  try {
+    const res = await fetch('/free-models.json');
+    freeCache = res.ok ? ((await res.json()) as FreeModel[]) : [];
+  } catch {
+    freeCache = [];
+  }
+  return freeCache ?? [];
+}
+
+export const isFreeModel = (m: { id: string }) => m.id.endsWith(':free');
+
+/** Map any picked model to an OpenRouter-callable id; fall back to the free default. */
+export function resolveOpenRouterId(
+  m: ModelInfo | null,
+  all: ModelInfo[],
+): string {
+  if (!m) return DEFAULT_FREE_MODEL;
+  if (m.provider === 'openrouter') return m.id;
+  const exact = `${m.provider}/${m.id}`;
+  const hit =
+    all.find((x) => x.provider === 'openrouter' && x.id === exact) ??
+    all.find(
+      (x) => x.provider === 'openrouter' && x.id.endsWith(`/${m.id}`),
+    );
+  return hit?.id ?? DEFAULT_FREE_MODEL;
+}
+
 export function formatContext(n?: number): string {
   if (!n) return '';
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}M`;

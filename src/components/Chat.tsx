@@ -7,17 +7,19 @@ export default function Chat({ messages, thinking }: Props) {
   return (
     <div className="chat">
       <div className="chat-inner">
-        {messages.map((m) => (
-          <div key={m.id} className={`msg ${m.role}`}>
-            <div className={`msg-avatar ${m.role}`}>
-              {m.role === 'assistant' ? <Feather /> : 'G'}
+        {messages
+          .filter((m) => m.text.length > 0)
+          .map((m) => (
+            <div key={m.id} className={`msg ${m.role}`}>
+              <div className={`msg-avatar ${m.role}`}>
+                {m.role === 'assistant' ? <Feather /> : 'G'}
+              </div>
+              <div>
+                <div className="msg-name">{m.role === 'assistant' ? 'Plume' : 'You'}</div>
+                <div className={m.error ? 'msg-text error' : 'msg-text'}>{m.text}</div>
+              </div>
             </div>
-            <div>
-              <div className="msg-name">{m.role === 'assistant' ? 'Plume' : 'You'}</div>
-              <div className="msg-text">{m.text}</div>
-            </div>
-          </div>
-        ))}
+          ))}
 
         {thinking && (
           <div className="msg assistant">

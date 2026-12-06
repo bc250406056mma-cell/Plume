@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Search, Sparkles, X } from 'lucide-react';
-import { formatContext, loadModels, type ModelInfo } from '../data/models';
+import {
+  formatContext,
+  isFreeModel,
+  loadFreeModels,
+  loadModels,
+  type FreeModel,
+  type ModelInfo,
+} from '../data/models';
 
 type Props = {
   open: boolean;
@@ -9,8 +16,24 @@ type Props = {
   onSelect: (m: ModelInfo) => void;
 };
 
+const freeToModelInfo = (f: FreeModel): ModelInfo => ({
+  id: f.id,
+  name: f.name,
+  description: f.description,
+  provider: 'openrouter',
+  providerName: vendorLabel(f.id),
+  context: f.context,
+});
+
+function vendorLabel(id: string): string {
+  const vendor = id.split('/')[0] ?? 'openrouter';
+  return vendor.charAt(0).toUpperCase() + vendor.slice(1);
+}
+
 export default function ModelPicker({ open, onClose, selected, onSelect }: Props) {
   const [models, setModels] = useState<ModelInfo[]>([]);
+  const [freeModels, setFreeModels] = useState<FreeModel[]>([]);
+  const [freeOnly, setFreeOnly] = useState(true);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -19,9 +42,10 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
     if (!open) return;
     let alive = true;
     setLoading(true);
-    loadModels().then((all) => {
+    Promise.all([loadModels(), loadFreeModels()]).then(([all, free]) => {
       if (!alive) return;
       setModels(all);
+      setFreeModels(free);
       setLoading(false);
     });
     return () => {
@@ -39,16 +63,24 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  const source = useMemo(() => {
+    if (freeOnly) {
+      if (freeModels.length > 0) return freeModels.map(freeToModelInfo);
+      return models.filter(isFreeModel); // fallback if free-list fetch failed
+    }
+    return models;
+  }, [freeOnly, freeModels, models]);
+
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
-    if (!term) return models;
-    return models.filter(
+    if (!term) return source;
+    return source.filter(
       (m) =>
         m.name.toLowerCase().includes(term) ||
         m.id.toLowerCase().includes(term) ||
         m.providerName.toLowerCase().includes(term),
     );
-  }, [models, q]);
+  }, [source, q]);
 
   // group by provider
   const groups = useMemo(() => {
@@ -71,10 +103,18 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
           <input
             ref={inputRef}
             className="search-input"
-            placeholder="Search 1000+ models…"
+            placeholder={freeOnly ? 'Search free models…' : 'Search 9000+ models…'}
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
+          <button
+            className={`filter-pill${freeOnly ? ' on' : ''}`}
+            type="button"
+            title="Show only free models"
+            onClick={() => setFreeOnly((v) => !v)}
+          >
+            Free {freeModels.length > 0 ? `(${freeModels.length})` : ''}
+          </button>
           <button className="icon-btn" type="button" title="Close" onClick={onClose}>
             <X />
           </button>
@@ -89,7 +129,7 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
             groups.map(([provider, list]) => (
               <div key={provider}>
                 <div className="model-group-label">{provider}</div>
-                {list.slice(0, 40).map((m) => (
+                {list.slice(0, 60).map((m) => (
                   <button
                     key={`${m.provider}/${m.id}`}
                     className={`model-item${selected === `${m.provider}/${m.id}` ? ' selected' : ''}`}
@@ -101,6 +141,7 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
                   >
                     <div className="model-item-main">
                       <span className="model-item-name">{m.name}</span>
+                      {isFreeModel(m) && <span className="model-free">FREE</span>}
                       {m.context && (
                         <span className="model-item-ctx">{formatContext(m.context)}</span>
                       )}
@@ -120,7 +161,9 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
 
         <div className="model-footer">
           <Sparkles />
-          Catalog by models.dev — {models.length} models
+          {freeOnly
+            ? `${filtered.length} free models — included with your key`
+            : `Catalog by models.dev — ${models.length} models`}
         </div>
       </div>
     </div>

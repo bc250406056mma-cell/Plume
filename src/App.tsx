@@ -6,8 +6,17 @@ import Chat from './components/Chat';
 import Composer from './components/Composer';
 import SearchModal from './components/SearchModal';
 import ModelPicker from './components/ModelPicker';
-import { MOCK_REPLY, nextId, type Msg } from './data/mock';
-import type { ModelInfo } from './data/models';
+import { nextId, type Msg } from './data/mock';
+import {
+  DEFAULT_MODEL_INFO,
+  loadModels,
+  resolveOpenRouterId,
+  type ModelInfo,
+} from './data/models';
+import { friendlyError, streamChat } from './api';
+
+const SYSTEM_PROMPT =
+  'You are Plume, a concise and helpful AI assistant. Keep answers clear and to the point.';
 
 export default function App() {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -20,8 +29,8 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
-  const [model, setModel] = useState<ModelInfo | null>(null);
-  const timers = useRef<number[]>([]);
+  const [model, setModel] = useState<ModelInfo | null>(DEFAULT_MODEL_INFO);
+  const abortRef = useRef<AbortController | null>(null);
 
   const modelLabel = model ? model.name : undefined;
 
@@ -40,33 +49,75 @@ export default function App() {
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      timers.current.forEach(clearTimeout);
-    };
+    return () => window.removeEventListener('keydown', onKey);
   }, []);
 
   const send = (text: string) => {
-    setMessages((prev) => [...prev, { id: nextId(), role: 'user', text }]);
+    const userMsg: Msg = { id: nextId(), role: 'user', text };
+    const assistantId = nextId();
+    const history = [...messages, userMsg];
+    setMessages([...history, { id: assistantId, role: 'assistant', text: '' }]);
     setThinking(true);
-    timers.current.push(
-      window.setTimeout(() => {
-        setThinking(false);
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: nextId(),
-            role: 'assistant',
-            text: MOCK_REPLY,
+
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+
+    void (async () => {
+      let firstDelta = true;
+      try {
+        const all = await loadModels();
+        const modelId = resolveOpenRouterId(model, all);
+        await streamChat({
+          model: modelId,
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            ...history.map((m) => ({ role: m.role, content: m.text })),
+          ],
+          signal: ctrl.signal,
+          onDelta: (delta) => {
+            if (firstDelta) {
+              firstDelta = false;
+              setThinking(false);
+            }
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId ? { ...m, text: m.text + delta } : m,
+              ),
+            );
           },
-        ]);
-      }, 1400),
-    );
+        });
+        setThinking(false);
+        // stream ended with no content at all
+        setMessages((prev) => {
+          const cur = prev.find((m) => m.id === assistantId);
+          if (cur && cur.text === '')
+            return prev.map((m) =>
+              m.id === assistantId
+                ? { ...m, text: '⚠ Empty response — try another free model.', error: true }
+                : m,
+            );
+          return prev;
+        });
+      } catch (err) {
+        if (ctrl.signal.aborted) return;
+        setThinking(false);
+        const msg = friendlyError(err);
+        if (!msg) return;
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === assistantId ? { ...m, text: msg, error: true } : m,
+          ),
+        );
+      } finally {
+        if (abortRef.current === ctrl) abortRef.current = null;
+      }
+    })();
   };
 
   const newChat = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
+    abortRef.current?.abort();
+    abortRef.current = null;
     setMessages([]);
     setThinking(false);
     setSidebarOpen(false);

@@ -1,0 +1,114 @@
+﻿[
+    {
+        "id":  "stealth/tinsel-alpha",
+        "name":  "Tinsel Alpha",
+        "description":  "Tinsel Alpha is a small model for high-volume coding and tool-use tasks. Use it for focused code edits, tool calls, and pulling key information from documents. In a larger workflow,...",
+        "context":  1048576,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "~recursive/flint-latest:free",
+        "name":  "Recursive: Flint Latest (free)",
+        "description":  "This model always redirects to the latest model in the Flint family.",
+        "context":  262144,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "recursive/flint-v1.1:free",
+        "name":  "Recursive: Flint 1.1 (free)",
+        "description":  "Flint 1.1 is an open-weight mixture-of-experts model from Recursive, with about 2.5B active parameters out of 39.8B total, built for coding agents. It improves agentic coding, multi-turn tool use, and...",
+        "context":  262144,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "scaledown/toolcall:free",
+        "name":  "ScaleDown: Toolcall (free)",
+        "description":  "Toolcall is a Constrained Decoding Model (CDM) from ScaleDown. ScaleDown Toolcall is constrained to the tools you supply, so it never generates text or content: it only returns the tool...",
+        "context":  1000000,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "baidu/ernie-5.5-flash-preview:free",
+        "name":  "Baidu: ERNIE-5.5-Flash-Preview (free)",
+        "description":  "ERNIE 5.5 Flash Preview is the latest foundation model in the ERNIE family, with comprehensive improvements in coding, agentic capabilities, knowledge work, and deep research. It has 280 billion total...",
+        "context":  1024000,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "liquid/lfm-3-1.7b:free",
+        "name":  "LiquidAI: LFM3-1.7B (free)",
+        "description":  "A compact 1.7B-parameter text model with a 256K-token context, post-trained for agents, tool calling, and structured outputs. It reasons before it answers. Prompts and outputs may be retained and used...",
+        "context":  262144,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "particle-ai/particle-1:free",
+        "name":  "Particle AI: Particle-1 (free)",
+        "description":  "Particle-1 is a token-efficient agentic coding model from Particle AI, post-trained on DeepSeek V4.1 Flash. It is suited for software engineering work such as terminal workflows, codebase changes, and data...",
+        "context":  1048576,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "nvidia/nemotron-3.5-super-vl:free",
+        "name":  "NVIDIA: Nemotron 3.5 Super VL (free)",
+        "description":  "NVIDIA Nemotron 3.5 Super VL is an open multimodal mixture-of-experts model from NVIDIA, with 12B active parameters out of 120B total. It takes text, images, documents, GUI screenshots, and video...",
+        "context":  1000000,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "nvidia/nemotron-3.5-lightning:free",
+        "name":  "NVIDIA: Nemotron 3.5 Lightning (free)",
+        "description":  "NVIDIA Nemotron 3.5 Lightning is an open mixture-of-experts model from NVIDIA, with 3B active parameters out of 30B total. It is suited for high-throughput agentic workloads and specialized tasks that...",
+        "context":  1000000,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "name":  "NVIDIA: Nemotron 3 Ultra (free)",
+        "description":  "NVIDIA Nemotron 3 Ultra is an open frontier-reasoning and orchestration model from NVIDIA, with 55B active parameters out of 550B total (MoE). Built on a hybrid Transformer-Mamba mixture-of-experts architecture, it...",
+        "context":  1000000,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+        "name":  "NVIDIA: Nemotron 3 Nano Omni (free)",
+        "description":  "NVIDIA Nemotronâ¢ 3 Nano Omni is a 30B-A3B open multimodal model designed to function as a perception and context sub-agent in enterprise agent systems. It accepts text, image, video, and...",
+        "context":  256000,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "google/gemma-4-26b-a4b-it:free",
+        "name":  "Google: Gemma 4 26B A4B  (free)",
+        "description":  "Gemma 4 26B A4B IT is an instruction-tuned Mixture-of-Experts (MoE) model from Google DeepMind. Despite 25.2B total parameters, only 3.8B activate per token during inference â delivering near-31B quality at...",
+        "context":  262144,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "google/gemma-4-31b-it:free",
+        "name":  "Google: Gemma 4 31B (free)",
+        "description":  "Gemma 4 31B Instruct is Google DeepMind\u0027s 30.7B dense multimodal model supporting text and image input with text output. Features a 256K token context window, configurable thinking/reasoning mode, native function...",
+        "context":  262144,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "google/lyria-3-pro-preview",
+        "name":  "Google: Lyria 3 Pro Preview",
+        "description":  "Full-length songs are priced at $0.08 per song. Lyria 3 is Google\u0027s family of music generation models, available through the Gemini API. With Lyria 3, you can generate high-quality, 48kHz...",
+        "context":  1048576,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "google/lyria-3-clip-preview",
+        "name":  "Google: Lyria 3 Clip Preview",
+        "description":  "30 second duration clips are priced at $0.04 per clip. Lyria 3 is Google\u0027s family of music generation models, available through the Gemini API. With Lyria 3, you can generate...",
+        "context":  1048576,
+        "provider":  "openrouter"
+    },
+    {
+        "id":  "openrouter/free",
+        "name":  "Free Models Router",
+        "description":  "The simplest way to get free inference. openrouter/free is a router that selects free models at random from the models available on OpenRouter. The router smartly filters for models that...",
+        "context":  200000,
+        "provider":  "openrouter"
+    }
+]
