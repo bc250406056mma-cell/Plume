@@ -1142,6 +1142,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow-y: auto;
 }
 .settings-nav-title {
   font-size: 15px;
@@ -1182,6 +1183,52 @@ textarea {
   background: var(--bg-hover);
   color: var(--text);
   font-weight: 500;
+}
+/* Wide screens: Claude-style grouped vertical list; the dropdown stays hidden. */
+.settings-nav-select {
+  display: none;
+}
+.settings-nav-select select {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  padding: 9px 11px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.settings-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.settings-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.settings-nav-group-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-tertiary);
+  padding: 0 10px;
+  margin-bottom: 4px;
+}
+/* visually hidden but available to screen readers */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 .settings-content {
   flex: 1;
@@ -1896,26 +1943,11 @@ textarea {
     height: 26px;
     font-size: 10px;
   }
-  .settings-panel {
-    flex-direction: column;
-    height: auto;
-    max-height: 84vh;
-  }
+  /* Keep Claude's two-column layout (left nav + content) down to 481px —
+     the nav just narrows so the content keeps breathing room. */
   .settings-nav {
-    width: 100%;
-    flex-direction: row;
-    overflow-x: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-    padding: 10px;
-    gap: 4px;
-  }
-  .settings-nav-title {
-    display: none;
-  }
-  .settings-nav-item {
-    white-space: nowrap;
-    width: auto;
+    width: 168px;
+    padding: 14px 8px;
   }
   .settings-content {
     padding: 18px 16px;
@@ -1934,7 +1966,8 @@ textarea {
   .composer-input,
   .search-input,
   .settings-input,
-  .settings-select {
+  .settings-select,
+  .settings-nav-select select {
     font-size: 16px;
   }
 
@@ -1966,10 +1999,6 @@ textarea {
   .settings-btn {
     padding: 9px 13px;
     min-height: 40px;
-  }
-  .settings-nav-item {
-    padding-top: 11px;
-    padding-bottom: 11px;
   }
   .switch {
     width: 42px;
@@ -2032,18 +2061,6 @@ textarea {
     padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
   }
 
-  /* Settings nav scrolls sideways as chips — hide the ugly scrollbar. */
-  .settings-nav {
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    scroll-snap-type: x proximity;
-  }
-  .settings-nav::-webkit-scrollbar {
-    display: none;
-  }
-  .settings-nav-item {
-    scroll-snap-align: start;
-  }
   .settings-content {
     padding: 16px 14px;
   }
@@ -2053,9 +2070,21 @@ textarea {
   }
 }
 
-/* Very narrow phones (≤420px): wide controls drop to their own line
-   instead of squeezing the label beside them. */
-@media (max-width: 420px) {
+/* Narrow windows & large phones (≤560px): wide controls drop to their own
+   line instead of squeezing the label beside them, and the nav narrows. */
+@media (max-width: 560px) {
+  .settings-nav {
+    width: 150px;
+    padding: 12px 6px;
+  }
+  .settings-nav-item {
+    padding-top: 10px;
+    padding-bottom: 10px;
+    font-size: 13px;
+  }
+  .settings-nav-group-label {
+    padding: 0 8px;
+  }
   .settings-row {
     flex-wrap: wrap;
     gap: 10px 12px;
@@ -2079,6 +2108,35 @@ textarea {
   }
   .composer-bar {
     gap: 2px;
+  }
+}
+
+/* Portrait phones (≤480px): no room for two columns — the grouped list
+   collapses into one grouped dropdown; optgroup labels keep the
+   Account / Preferences / App nesting Claude uses. */
+@media (max-width: 480px) {
+  .settings-panel {
+    flex-direction: column;
+    height: auto;
+    max-height: 84vh;
+  }
+  .settings-nav {
+    width: 100%;
+    flex-direction: column;
+    gap: 0;
+    overflow-y: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 12px;
+  }
+  .settings-nav-title {
+    display: none;
+  }
+  .settings-nav-list {
+    display: none;
+  }
+  .settings-nav-select {
+    display: block;
   }
 }
 
