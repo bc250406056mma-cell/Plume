@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleTts } from '../server/handlers';
+import { handleTts } from '../server/handlers.js';
 
 /** Vercel function — POST /api/tts → ElevenLabs mp3 stream. */
 export default async function handler(

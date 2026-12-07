@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleVoiceDesign } from '../server/handlers';
+import { handleVoiceDesign } from '../server/handlers.js';
 
 /** Vercel function — POST /api/voice-design → ElevenLabs Voice Design. */
 export default async function handler(

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleChat } from '../server/handlers';
+import { handleChat } from '../server/handlers.js';
 
 /**
  * Vercel function — POST /api/chat → OpenRouter (SSE stream).

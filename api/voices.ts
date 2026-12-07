@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleVoices } from '../server/handlers';
+import { handleVoices } from '../server/handlers.js';
 
 /** Vercel function — GET /api/voices → ElevenLabs account voice list. */
 export default async function handler(

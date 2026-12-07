@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { handleStt } from '../server/handlers';
+import { handleStt } from '../server/handlers.js';
 
 /** Vercel function — POST /api/stt (multipart) → ElevenLabs speech-to-text. */
 export default async function handler(
