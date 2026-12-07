@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   handleChat,
+  handleNineRouterModels,
   handleOpenCodeModels,
   handleStt,
   handleTts,
@@ -60,6 +61,8 @@ export default defineConfig(({ mode }) => {
   const openrouter = env.OPENROUTER_API_KEY ?? '';
   const ollama = env.OLLAMA_API_KEY ?? '';
   const opencode = env.OPENCODE_API_KEY ?? '';
+  const nineRouter = env.NINE_ROUTER_API_KEY ?? '';
+  const nineRouterUrl = env.NINE_ROUTER_URL ?? '';
   const elevenlabs = env.ELEVENLABS_API_KEY ?? '';
   return {
     plugins: [
@@ -69,7 +72,21 @@ export default defineConfig(({ mode }) => {
           path: '/api/chat',
           method: 'POST',
           key: openrouter,
-          run: (req, res) => handleChat(req, res, openrouter, ollama, opencode),
+          run: (req, res) =>
+            handleChat(req, res, {
+              openrouter,
+              ollama,
+              opencode,
+              nineRouter,
+              nineRouterUrl,
+            }),
+        },
+        {
+          path: '/api/nine-router-models',
+          method: 'GET',
+          key: nineRouter,
+          run: (req, res) =>
+            handleNineRouterModels(req, res, nineRouter, nineRouterUrl),
         },
         {
           path: '/api/opencode-models',

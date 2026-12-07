@@ -236,8 +236,74 @@ export async function loadOpenCodeModels(): Promise<ModelInfo[]> {
   return opencodeInflight;
 }
 
+// --- 9Router (local gateway) ---------------------------------------------
+
+export const NINE_ROUTER_PROVIDER_ID = '9router';
+export const NINE_ROUTER_PROVIDER_NAME = '9Router';
+
+type RawNineRouterModel = {
+  id: string;
+  name?: string;
+  description?: string;
+  context?: number;
+  output?: number;
+  reasoning?: boolean;
+  toolCall?: boolean;
+  attachment?: boolean;
+};
+
+type NineRouterModelsResponse = {
+  ready?: boolean;
+  reason?: string;
+  models?: RawNineRouterModel[];
+};
+
+let nineRouterCache: ModelInfo[] | null = null;
+let nineRouterInflight: Promise<ModelInfo[]> | null = null;
+
+/**
+ * Models served by the local 9Router gateway (970+ across every provider it
+ * aggregates), proxied through /api/nine-router-models so the gateway URL and
+ * key never reach the browser. Empty list when the gateway is off or has no
+ * key — the picker simply omits the group.
+ */
+export async function loadNineRouterModels(): Promise<ModelInfo[]> {
+  if (nineRouterCache) return nineRouterCache;
+  if (nineRouterInflight) return nineRouterInflight;
+
+  nineRouterInflight = (async () => {
+    try {
+      const res = await fetch('/api/nine-router-models');
+      if (!res.ok) return [];
+      const payload = (await res.json()) as NineRouterModelsResponse;
+      if (!payload.ready || !Array.isArray(payload.models)) return [];
+      nineRouterCache = payload.models
+        .filter((m) => m.id)
+        .map((m) => ({
+          id: m.id,
+          name: m.name || m.id,
+          description: m.description,
+          provider: NINE_ROUTER_PROVIDER_ID,
+          providerName: NINE_ROUTER_PROVIDER_NAME,
+          context: m.context,
+          output: m.output,
+          reasoning: m.reasoning,
+          toolCall: m.toolCall,
+          attachment: m.attachment,
+        }));
+      return nineRouterCache;
+    } catch {
+      return [];
+    } finally {
+      nineRouterInflight = null;
+    }
+  })();
+
+  return nineRouterInflight;
+}
+
 export type ChatTarget = {
-  provider: 'openrouter' | 'ollama' | 'opencode';
+  provider: 'openrouter' | 'ollama' | 'opencode' | '9router';
   id: string;
 };
 
@@ -255,6 +321,7 @@ export function resolveModelTarget(
   if (m.provider === 'ollama-cloud')
     return { provider: 'ollama', id: m.id };
   if (m.provider === 'opencode') return { provider: 'opencode', id: m.id };
+  if (m.provider === '9router') return { provider: '9router', id: m.id };
   const exact = `${m.provider}/${m.id}`;
   const hit =
     all.find((x) => x.provider === 'openrouter' && x.id === exact) ??
@@ -272,6 +339,17 @@ export type ChatCandidate = { target: ChatTarget; label: string };
  * Deduped by provider/id so a fallback never repeats the model that just
  * failed — the caller walks the queue when a model is rate-limited or down.
  */
+/**
+ * Free gateway ids verified live by hand. 9Router's `/v1/models` catalog
+ * lags its router (these two aren't listed yet, while listed `oc/muse-spark-*`
+ * entries answer "Model is unavailable"), so they lead the fallback queue —
+ * a dead picked model then lands on a real answer within one or two tries.
+ */
+const NINE_ROUTER_KNOWN_GOOD = [
+  'oc/mimo-v2.6-flash-free',
+  'oc/nemotron-3.5-lightning-free',
+];
+
 export function buildChatCandidates(
   picked: ModelInfo | null,
   all: ModelInfo[],
@@ -287,6 +365,26 @@ export function buildChatCandidates(
   };
 
   if (picked) add(resolveModelTarget(picked, all), picked.name);
+  // The local 9Router gateway leads the fallbacks: it costs nothing, and its
+  // verified-free ids go first because the gateway's own catalog lags behind
+  // what its router actually serves.
+  if (nineRouterCache) {
+    for (const id of NINE_ROUTER_KNOWN_GOOD)
+      add({ provider: '9router', id }, id);
+    const nine = [...nineRouterCache].sort((a, b) => {
+      const score = (m: ModelInfo) => (m.id.startsWith('oc/') ? 0 : 1);
+      return score(a) - score(b);
+    });
+    for (const m of nine.slice(0, 6))
+      add({ provider: '9router', id: m.id }, m.name);
+  }
+  // OpenCode / Ollama next, and only then does the OpenRouter free list show
+  // up — so an account-wide daily limit there is the last resort, not a wall.
+  for (const m of (opencodeCache ?? []).slice(0, 4))
+    add({ provider: 'opencode', id: m.id }, m.name);
+  for (const m of all)
+    if (m.provider === 'ollama-cloud')
+      add({ provider: 'ollama', id: m.id }, m.name);
   add({ provider: 'openrouter', id: DEFAULT_FREE_MODEL }, DEFAULT_MODEL_INFO.name);
   for (const f of free) add({ provider: 'openrouter', id: f.id }, f.name);
   return out;

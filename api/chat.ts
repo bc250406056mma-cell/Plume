@@ -16,13 +16,13 @@ export default async function handler(
     return;
   }
   try {
-    await handleChat(
-      req,
-      res,
-      process.env.OPENROUTER_API_KEY ?? '',
-      process.env.OLLAMA_API_KEY ?? '',
-      process.env.OPENCODE_API_KEY ?? '',
-    );
+    await handleChat(req, res, {
+      openrouter: process.env.OPENROUTER_API_KEY,
+      ollama: process.env.OLLAMA_API_KEY,
+      opencode: process.env.OPENCODE_API_KEY,
+      nineRouter: process.env.NINE_ROUTER_API_KEY,
+      nineRouterUrl: process.env.NINE_ROUTER_URL,
+    });
   } catch (err) {
     if (!res.headersSent) {
       res.statusCode = 500;

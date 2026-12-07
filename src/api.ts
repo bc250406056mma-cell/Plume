@@ -107,6 +107,8 @@ export function isFailoverError(err: unknown): boolean {
     return false;
   // Tool-only models can't answer a plain message — rotate past them too.
   if (/toolcall model|non-empty 'tools' array|tool choice/i.test(raw)) return true;
+  // 9Router models whose provider isn't connected yet — try the next one.
+  if (/No active credentials|Model is unavailable/i.test(raw)) return true;
   return /^\s*(401|402|403|404|409|410|429|5\d\d)\b|rate limit|retired|No endpoints found|balance is empty|FreeUsageLimit|Payment Required/i.test(
     raw,
   );
@@ -132,6 +134,10 @@ export function friendlyError(err: unknown): string {
     return '⚠ Server has no Ollama key — set OLLAMA_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
   if (/OPENCODE_API_KEY missing/i.test(raw))
     return '⚠ Server has no OpenCode key — set OPENCODE_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
+  if (/NINE_ROUTER_API_KEY missing/i.test(raw))
+    return '⚠ Server has no 9Router key — set NINE_ROUTER_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
+  if (/NINE_ROUTER:|No active credentials/i.test(raw))
+    return '⚠ 9Router: connect a provider first — open the 9Router dashboard → Providers and add one (or start the gateway with `9router`).';
   if (/^\s*0:|Failed to fetch|NetworkError|load failed/i.test(raw))
     return "⚠ Can't reach the API server — is `npm run dev` still running?";
   if (/^\s*404\b|model.*not found|No endpoints found/i.test(raw)) {

@@ -6,7 +6,9 @@ import {
   isFreeModel,
   loadFreeModels,
   loadModels,
+  loadNineRouterModels,
   loadOpenCodeModels,
+  NINE_ROUTER_PROVIDER_NAME,
   OPENCODE_PROVIDER_NAME,
   type FreeModel,
   type ModelInfo,
@@ -24,6 +26,7 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [freeModels, setFreeModels] = useState<FreeModel[]>([]);
   const [opencodeModels, setOpencodeModels] = useState<ModelInfo[]>([]);
+  const [nineModels, setNineModels] = useState<ModelInfo[]>([]);
   const [freeOnly, setFreeOnly] = useState(true);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
@@ -33,15 +36,19 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
     if (!open) return;
     let alive = true;
     setLoading(true);
-    Promise.all([loadModels(), loadFreeModels(), loadOpenCodeModels()]).then(
-      ([all, free, oc]) => {
-        if (!alive) return;
-        setModels(all);
-        setFreeModels(free);
-        setOpencodeModels(oc);
-        setLoading(false);
-      },
-    );
+    Promise.all([
+      loadModels(),
+      loadFreeModels(),
+      loadOpenCodeModels(),
+      loadNineRouterModels(),
+    ]).then(([all, free, oc, nine]) => {
+      if (!alive) return;
+      setModels(all);
+      setFreeModels(free);
+      setOpencodeModels(oc);
+      setNineModels(nine);
+      setLoading(false);
+    });
     return () => {
       alive = false;
     };
@@ -58,20 +65,26 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
   }, [open, onClose]);
 
   const source = useMemo(() => {
-    // OpenCode + Ollama Cloud ride along with the free list (key-backed,
-    // always shown); OpenCode leads because it has the widest range.
+    // 9Router + OpenCode + Ollama Cloud ride along with the free list (all
+    // key-backed); the gateway leads because it has the widest range.
     const ollama = models.filter((m) => m.provider === 'ollama-cloud');
     if (freeOnly) {
       if (freeModels.length > 0)
-        return [...opencodeModels, ...ollama, ...freeModels.map(freeToModelInfo)];
+        return [
+          ...nineModels,
+          ...opencodeModels,
+          ...ollama,
+          ...freeModels.map(freeToModelInfo),
+        ];
       return [
+        ...nineModels,
         ...opencodeModels,
         ...ollama,
         ...models.filter(isFreeModel),
       ]; // fallback if free-list fetch failed
     }
-    return [...opencodeModels, ...models];
-  }, [freeOnly, freeModels, models, opencodeModels]);
+    return [...nineModels, ...opencodeModels, ...models];
+  }, [freeOnly, freeModels, models, opencodeModels, nineModels]);
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -160,7 +173,13 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
                 <div className="model-group-label">{provider}</div>
                 {(q.trim()
                   ? list
-                  : list.slice(0, provider === OPENCODE_PROVIDER_NAME ? 120 : 60)
+                  : list.slice(
+                      0,
+                      provider === OPENCODE_PROVIDER_NAME ||
+                        provider === NINE_ROUTER_PROVIDER_NAME
+                        ? 120
+                        : 60,
+                    )
                 ).map((m) => (
                   <button
                     key={`${m.provider}/${m.id}`}
@@ -175,7 +194,8 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
                       <span className="model-item-name">{m.name}</span>
                       {isFreeModel(m) && <span className="model-free">FREE</span>}
                       {(m.provider === 'ollama-cloud' ||
-                        m.provider === 'opencode') && (
+                        m.provider === 'opencode' ||
+                        m.provider === '9router') && (
                         <span className="model-key">KEY</span>
                       )}
                       {m.context && (
@@ -201,9 +221,11 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
           <Sparkles />
           {freeOnly
             ? `${filtered.length} models — ${
-                opencodeModels.length > 0 ? 'OpenCode, ' : ''
-              }free list + Ollama on your keys`
-            : `Catalog by models.dev + OpenCode — ${filtered.length} models`}
+                nineModels.length > 0 ? '9Router, ' : ''
+              }${opencodeModels.length > 0 ? 'OpenCode, ' : ''}free list + Ollama on your keys`
+            : `Catalog by models.dev${
+                nineModels.length > 0 ? ' + 9Router' : ''
+              }${opencodeModels.length > 0 ? ' + OpenCode' : ''} — ${filtered.length} models`}
         </div>
       </div>
     </div>

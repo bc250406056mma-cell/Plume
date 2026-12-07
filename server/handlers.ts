@@ -11,6 +11,17 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OLLAMA_URL = 'https://ollama.com/v1/chat/completions';
 const OPENCODE_URL = 'https://opencode.ai/inference/v1/chat/completions';
 const OPENCODE_MODELS_URL = 'https://opencode.ai/inference/v1/models';
+/** Local 9Router gateway — overridable for a tunnel / remote instance. */
+const NINE_ROUTER_DEFAULT_URL = 'http://127.0.0.1:20128';
+
+/** Server-side secrets for every chat provider (never sent to the browser). */
+export type ChatKeys = {
+  openrouter?: string;
+  ollama?: string;
+  opencode?: string;
+  nineRouter?: string;
+  nineRouterUrl?: string;
+};
 const ELEVENLABS_STT_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
 const EL_BASE = 'https://api.elevenlabs.io/v1';
 
@@ -100,13 +111,11 @@ function guard(req: IncomingMessage, res: ServerResponse): {
   return { ctrl, done: () => req.off('close', onClose) };
 }
 
-/** POST /api/chat → OpenRouter, Ollama Cloud or OpenCode (SSE piped straight through). */
+/** POST /api/chat → OpenRouter, Ollama Cloud, OpenCode or 9Router (SSE piped through). */
 export async function handleChat(
   req: IncomingMessage,
   res: ServerResponse,
-  apiKey: string,
-  ollamaKey = '',
-  opencodeKey = '',
+  keys: ChatKeys,
 ): Promise<void> {
   const body = await readBody(req);
   let payload: { model?: string; messages?: unknown; provider?: string } = {};
@@ -123,15 +132,24 @@ export async function handleChat(
 
   // The client names the provider; each one uses its own key + endpoint.
   const provider =
-    payload.provider === 'ollama' || payload.provider === 'opencode'
+    payload.provider === 'ollama' ||
+    payload.provider === 'opencode' ||
+    payload.provider === '9router'
       ? payload.provider
       : 'openrouter';
+  const nineBase = (keys.nineRouterUrl || NINE_ROUTER_DEFAULT_URL).replace(/\/+$/, '');
   const target =
     provider === 'ollama'
-      ? { url: OLLAMA_URL, key: ollamaKey, label: 'OLLAMA' }
+      ? { url: OLLAMA_URL, key: keys.ollama, label: 'OLLAMA' }
       : provider === 'opencode'
-        ? { url: OPENCODE_URL, key: opencodeKey, label: 'OPENCODE' }
-        : { url: OPENROUTER_URL, key: apiKey, label: 'OPENROUTER' };
+        ? { url: OPENCODE_URL, key: keys.opencode, label: 'OPENCODE' }
+        : provider === '9router'
+          ? {
+              url: `${nineBase}/v1/chat/completions`,
+              key: keys.nineRouter,
+              label: 'NINE_ROUTER',
+            }
+          : { url: OPENROUTER_URL, key: keys.openrouter, label: 'OPENROUTER' };
   if (!target.key) {
     json(res, 500, {
       error: `500: ${target.label}_API_KEY missing in .env`,
@@ -203,10 +221,83 @@ export async function handleChat(
   } catch (err) {
     if (ctrl.signal.aborted) return; // client went away — not an error
     if (!res.headersSent) {
-      json(res, 502, { error: `502: ${String((err as Error)?.message ?? err)}` });
+      json(res, 502, {
+        error: `502: ${target.label}: ${String((err as Error)?.message ?? err)}`,
+      });
     } else if (!res.writableEnded) {
       res.end();
     }
+  } finally {
+    done();
+  }
+}
+
+/** GET /api/nine-router-models → local 9Router gateway's model list. */
+export async function handleNineRouterModels(
+  req: IncomingMessage,
+  res: ServerResponse,
+  nineKey = '',
+  nineUrl = '',
+): Promise<void> {
+  if (!nineKey) {
+    json(res, 200, { ready: false, reason: 'no_key', models: [] });
+    return;
+  }
+  const base = (nineUrl || NINE_ROUTER_DEFAULT_URL).replace(/\/+$/, '');
+  const { ctrl, done } = guard(req, res);
+  try {
+    const upstream = await fetch(`${base}/v1/models`, {
+      headers: { Authorization: `Bearer ${nineKey}` },
+      signal: ctrl.signal,
+    });
+    const text = await upstream.text().catch(() => '');
+    if (!upstream.ok) {
+      // Gateway down or key rejected — the picker just omits the group.
+      json(res, 200, {
+        ready: false,
+        reason: upstream.status === 401 ? 'bad_key' : 'gateway_unreachable',
+        models: [],
+      });
+      return;
+    }
+    let parsed: { data?: unknown[] } = {};
+    try {
+      parsed = JSON.parse(text || '{}');
+    } catch {
+      /* ignore */
+    }
+    const models = (Array.isArray(parsed.data) ? parsed.data : [])
+      .map((m) => {
+        const r = m as Record<string, unknown>;
+        const id = String(r?.id ?? '');
+        const caps = (r?.capabilities ?? {}) as {
+          contextWindow?: number;
+          maxOutput?: number;
+          reasoning?: boolean;
+          tools?: boolean;
+          vision?: boolean;
+        };
+        const owner = String(r?.owned_by ?? '');
+        // "ocz/claude-opus-5" → vendor "ocz"; bare ids fall back to owned_by
+        const vendor = id.includes('/') ? id.split('/')[0] : owner || '9router';
+        return {
+          id,
+          name: id,
+          description: vendor,
+          vendor,
+          context: typeof caps.contextWindow === 'number' ? caps.contextWindow : undefined,
+          output: typeof caps.maxOutput === 'number' ? caps.maxOutput : undefined,
+          reasoning: caps.reasoning === true,
+          toolCall: caps.tools === true,
+          attachment: caps.vision === true,
+        };
+      })
+      .filter((m) => m.id);
+
+    json(res, 200, { ready: true, reason: '', models });
+  } catch {
+    if (ctrl.signal.aborted) return;
+    json(res, 200, { ready: false, reason: 'gateway_unreachable', models: [] });
   } finally {
     done();
   }

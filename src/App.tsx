@@ -20,6 +20,8 @@ import {
   buildChatCandidates,
   loadFreeModels,
   loadModels,
+  loadNineRouterModels,
+  loadOpenCodeModels,
   type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
@@ -389,8 +391,13 @@ export default function App() {
     void (async () => {
       let full = '';
       try {
-        const [all, free] = await Promise.all([loadModels(), loadFreeModels()]);
-        // Best-first queue: picked model → Auto default → rest of free list.
+        const [all, free] = await Promise.all([
+          loadModels(),
+          loadFreeModels(),
+          loadNineRouterModels(), // fills the cache the candidate queue reads
+          loadOpenCodeModels(),
+        ]);
+        // Best-first queue: picked model → Auto default → gateway → free list.
         const candidates = buildChatCandidates(model, all, free);
         const key = (c: { target: { provider: string; id: string } }) =>
           `${c.target.provider}/${c.target.id}`;
