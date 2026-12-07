@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Menu, Moon, Sun } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import Home from './components/Home';
@@ -25,6 +25,13 @@ import {
   voiceStatusText,
   type ElVoice,
 } from './voice';
+import {
+  APP_VERSION,
+  consumeUpdatedFlag,
+  fetchLatestVersion,
+  isNewer,
+  markUpdating,
+} from './version';
 
 const SYSTEM_PROMPT =
   'You are Plume, a concise and helpful AI assistant. Keep answers clear and to the point.';
@@ -92,6 +99,17 @@ export default function App() {
     return [];
   });
   const abortRef = useRef<AbortController | null>(null);
+
+  // ---- built-in updater: polls GitHub main, auto-installs when idle ----
+  const [pendingUpdate, setPendingUpdate] = useState<string | null>(null);
+  const [autoUpdateOn, setAutoUpdateOn] = useState(
+    () => localStorage.getItem('plume-autoupdate') !== 'off',
+  );
+  const [updateToast, setUpdateToast] = useState<{
+    text: string;
+    sticky: boolean;
+  } | null>(null);
+  const installingRef = useRef(false);
 
   const modelLabel = model ? model.name : undefined;
 
@@ -181,6 +199,109 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Settings → About flips this flag; listen so the toggle applies at once.
+  useEffect(() => {
+    const on = (e: Event) => setAutoUpdateOn((e as CustomEvent<boolean>).detail);
+    window.addEventListener('plume-autoupdate', on);
+    return () => window.removeEventListener('plume-autoupdate', on);
+  }, []);
+
+  // Confirmation toast after an update finished installing (flag set by
+  // markUpdating right before the reload).
+  useEffect(() => {
+    const v = consumeUpdatedFlag();
+    if (v) setUpdateToast({ text: `✓ Plume updated to v${v}`, sticky: false });
+  }, []);
+
+  useEffect(() => {
+    if (!updateToast || updateToast.sticky) return;
+    const t = window.setTimeout(() => setUpdateToast(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [updateToast]);
+
+  // Background update check: once shortly after load, then every 30 minutes
+  // and whenever the tab regains focus. Production only — dev tabs must
+  // never reload under HMR.
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    let dead = false;
+    const check = async () => {
+      if (localStorage.getItem('plume-autoupdate') === 'off') return;
+      try {
+        const latest = await fetchLatestVersion();
+        if (!dead && isNewer(latest, APP_VERSION)) setPendingUpdate(latest);
+      } catch {
+        /* offline — the next tick retries */
+      }
+    };
+    const first = window.setTimeout(check, 8000);
+    const every = window.setInterval(check, 30 * 60 * 1000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void check();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      dead = true;
+      window.clearTimeout(first);
+      window.clearInterval(every);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+
+  // Install as soon as it is safe: home screen, not streaming, no unsent
+  // draft, settings closed. A 15-minute per-version cooldown keeps a slow
+  // Vercel rollout from triggering a reload loop.
+  const tryInstall = useCallback(() => {
+    const v = pendingUpdate;
+    if (!v || !autoUpdateOn || installingRef.current) return;
+    if (thinking || messages.length > 0 || settingsOpen) return;
+    const draft = document.querySelector<HTMLTextAreaElement>('.composer-input');
+    if (draft && draft.value.trim()) return;
+    try {
+      const raw = sessionStorage.getItem('plume-update-attempt');
+      if (raw) {
+        const i = raw.lastIndexOf('@');
+        const av = i >= 0 ? raw.slice(0, i) : raw;
+        const at = i >= 0 ? Number(raw.slice(i + 1)) || 0 : 0;
+        if (av === v && Date.now() - at < 15 * 60_000) return;
+      }
+      sessionStorage.setItem('plume-update-attempt', `${v}@${Date.now()}`);
+    } catch {
+      /* storage unavailable — install anyway */
+    }
+    installingRef.current = true;
+    markUpdating(v);
+    setUpdateToast({ text: `Updating Plume to v${v}…`, sticky: false });
+    window.setTimeout(() => window.location.reload(), 1400);
+  }, [pendingUpdate, autoUpdateOn, thinking, messages.length, settingsOpen]);
+
+  useEffect(() => {
+    tryInstall();
+  }, [tryInstall]);
+
+  useEffect(() => {
+    if (!pendingUpdate) return;
+    const iv = window.setInterval(() => tryInstall(), 5000);
+    return () => window.clearInterval(iv);
+  }, [pendingUpdate, tryInstall]);
+
+  // Once per version, tell the user an update is waiting for their chat to
+  // end / the home screen to be free.
+  useEffect(() => {
+    if (!pendingUpdate || !autoUpdateOn) return;
+    if (!thinking && messages.length === 0) return;
+    try {
+      if (sessionStorage.getItem('plume-update-notice') === pendingUpdate) return;
+      sessionStorage.setItem('plume-update-notice', pendingUpdate);
+    } catch {
+      return;
+    }
+    setUpdateToast({
+      text: `Update v${pendingUpdate} is ready — it will install when you're back on the home screen.`,
+      sticky: true,
+    });
+  }, [pendingUpdate, autoUpdateOn, thinking, messages.length]);
 
   // ---- unified speech: ElevenLabs first, device voice as fallback ----
   const stopSpeech = () => {
@@ -418,6 +539,19 @@ export default function App() {
           selected={model ? `${model.provider}/${model.id}` : null}
           onSelect={setModel}
         />
+      )}
+      {updateToast && (
+        <div className="update-toast" role="status">
+          <span>{updateToast.text}</span>
+          <button
+            className="update-toast-x"
+            type="button"
+            aria-label="Dismiss"
+            onClick={() => setUpdateToast(null)}
+          >
+            ×
+          </button>
+        </div>
       )}
     </div>
   );

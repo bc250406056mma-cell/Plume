@@ -21,11 +21,13 @@ export default function Home({ onSend, modelLabel, onPickModel }: Props) {
   return (
     <div className="home">
       <div className="home-inner">
-        <div className="home-mark">
-          <Feather />
+        <div className="home-head">
+          <div className="home-mark">
+            <Feather />
+          </div>
+          <h1 className="home-title">{greeting()}</h1>
+          <p className="home-sub">What would you like to work on today?</p>
         </div>
-        <h1 className="home-title">{greeting()}</h1>
-        <p className="home-sub">What would you like to work on today?</p>
 
         <div className="chips">
           {CHIPS.map((c) => {

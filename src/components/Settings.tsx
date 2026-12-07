@@ -19,7 +19,12 @@ import {
   X,
 } from 'lucide-react';
 import { voiceStatusText, type ElVoice } from '../voice';
-import { APP_VERSION, isNewer } from '../version';
+import {
+  APP_VERSION,
+  beginUpdate,
+  fetchLatestVersion,
+  isNewer,
+} from '../version';
 
 type Theme = 'light' | 'dark';
 
@@ -104,20 +109,25 @@ export default function Settings({
   >('idle');
   const [latestVersion, setLatestVersion] = useState('');
 
+  // Auto-update: background checker in App installs new builds by itself
+  // when the app is idle on the home screen (toggle lives in About).
+  const [autoUpdate, setAutoUpdateState] = useState(
+    () => localStorage.getItem('plume-autoupdate') !== 'off',
+  );
+  const setAutoUpdate = (on: boolean) => {
+    setAutoUpdateState(on);
+    localStorage.setItem('plume-autoupdate', on ? 'on' : 'off');
+    // let App's background updater pick the toggle up immediately
+    window.dispatchEvent(new CustomEvent('plume-autoupdate', { detail: on }));
+  };
+
   // Compare our bundled version against package.json on GitHub main — if the
   // repo is ahead (stale open tab / old APK shell), offer a reload.
   const checkForUpdate = async () => {
     if (updateState === 'checking') return;
     setUpdateState('checking');
     try {
-      const res = await fetch(
-        'https://raw.githubusercontent.com/bc250406056mma-cell/Plume/main/package.json',
-        { cache: 'no-store' },
-      );
-      if (!res.ok) throw new Error(String(res.status));
-      const pkg = (await res.json()) as { version?: string };
-      const latest = (pkg.version ?? '').trim();
-      if (!latest) throw new Error('no version');
+      const latest = await fetchLatestVersion();
       setLatestVersion(latest);
       setUpdateState(isNewer(latest, APP_VERSION) ? 'available' : 'ok');
     } catch {
@@ -589,9 +599,9 @@ export default function Settings({
                       <button
                         className="settings-btn update-reload"
                         type="button"
-                        onClick={() => window.location.reload()}
+                        onClick={() => beginUpdate(latestVersion)}
                       >
-                        Reload
+                        Update now
                       </button>
                     </>
                   )}
@@ -600,16 +610,22 @@ export default function Settings({
                 </p>
               )}
               <div className="settings-row">
-                <div className="settings-row-label">Website</div>
-                <div className="settings-row-value">
-                  <a
-                    href="https://plume-xi-sable.vercel.app/"
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    plume-xi-sable.vercel.app
-                  </a>
+                <div>
+                  <div className="settings-row-label">Auto update</div>
+                  <div className="settings-row-desc">
+                    Install new versions automatically when Plume is idle
+                  </div>
                 </div>
+                <button
+                  className={`switch${autoUpdate ? ' on' : ''}`}
+                  type="button"
+                  role="switch"
+                  aria-checked={autoUpdate}
+                  aria-label="Auto update"
+                  onClick={() => setAutoUpdate(!autoUpdate)}
+                >
+                  <span className="switch-thumb" />
+                </button>
               </div>
               <div className="settings-row">
                 <div className="settings-row-label">Android app</div>
@@ -620,18 +636,6 @@ export default function Settings({
                     rel="noreferrer noopener"
                   >
                     Download APK
-                  </a>
-                </div>
-              </div>
-              <div className="settings-row">
-                <div className="settings-row-label">Source</div>
-                <div className="settings-row-value">
-                  <a
-                    href="https://github.com/bc250406056mma-cell/Plume"
-                    target="_blank"
-                    rel="noreferrer noopener"
-                  >
-                    GitHub
                   </a>
                 </div>
               </div>
