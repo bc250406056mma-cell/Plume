@@ -14,7 +14,8 @@ type Props = {
   open: boolean;
   onClose: () => void;
   selected: string | null;
-  onSelect: (m: ModelInfo) => void;
+  /** null selects Auto (the default free model at send time). */
+  onSelect: (m: ModelInfo | null) => void;
 };
 
 export default function ModelPicker({ open, onClose, selected, onSelect }: Props) {
@@ -110,10 +111,37 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
         <div className="model-list">
           {loading ? (
             <div className="search-empty">Loading catalog…</div>
-          ) : filtered.length === 0 ? (
-            <div className="search-empty">No models match “{q}”</div>
           ) : (
-            groups.map(([provider, list]) => (
+            <>
+              {!q.trim() && (
+                <>
+                  <div className="model-group-label">Plume</div>
+                  <button
+                    className={`model-item${selected === null ? ' selected' : ''}`}
+                    type="button"
+                    onClick={() => {
+                      onSelect(null);
+                      onClose();
+                    }}
+                  >
+                    <div className="model-item-main">
+                      <Sparkles className="model-auto-icon" />
+                      <span className="model-item-name">Auto</span>
+                      <span className="model-auto-tag">AUTO</span>
+                    </div>
+                    <span className="model-item-desc">
+                      Picks the best free model for you
+                    </span>
+                    {selected === null && (
+                      <Check className="model-item-check" />
+                    )}
+                  </button>
+                </>
+              )}
+              {filtered.length === 0 ? (
+                <div className="search-empty">No models match “{q}”</div>
+              ) : (
+                groups.map(([provider, list]) => (
               <div key={provider}>
                 <div className="model-group-label">{provider}</div>
                 {list.slice(0, 60).map((m) => (
@@ -143,6 +171,8 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
                 ))}
               </div>
             ))
+              )}
+            </>
           )}
         </div>
 

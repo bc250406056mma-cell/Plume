@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   ChevronDown,
+  Cpu,
   Mic,
   Paperclip,
   Sparkles,
@@ -162,11 +163,15 @@ export default function Composer({
         <button
           className="model-chip"
           type="button"
-          title="Choose model"
+          title={modelLabel ? 'Choose model' : 'Choose model — Auto'}
           onClick={onPickModel}
         >
-          <Sparkles style={{ width: 13, height: 13 }} />
-          {modelLabel ?? 'Plume Auto'}
+          {modelLabel ? (
+            <Cpu style={{ width: 13, height: 13 }} />
+          ) : (
+            <Sparkles style={{ width: 13, height: 13 }} />
+          )}
+          {modelLabel ?? 'Auto'}
           <ChevronDown />
         </button>
         <div className="composer-right">

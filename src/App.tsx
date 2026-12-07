@@ -55,7 +55,8 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [model, setModel] = useState<ModelInfo | null>(DEFAULT_MODEL_INFO);
+  // null = Auto (picks the default free model at send time)
+  const [model, setModel] = useState<ModelInfo | null>(null);
   const [name, setName] = useState(() => localStorage.getItem('plume-name') ?? 'Guest');
   const [voiceOn, setVoiceOn] = useState(
     () => localStorage.getItem('plume-voice') === 'on',
@@ -570,7 +571,7 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         theme={theme}
         setTheme={setTheme}
-        defaultModel={modelLabel ?? DEFAULT_MODEL_INFO.name}
+        defaultModel={modelLabel ?? 'Auto'}
         onPickModel={() => {
           setSettingsOpen(false);
           setModelOpen(true);
