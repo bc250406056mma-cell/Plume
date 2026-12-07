@@ -3,7 +3,7 @@
  * Bump this (and package.json) when shipping: the update check compares it
  * against package.json on GitHub main and offers a reload when newer.
  */
-export const APP_VERSION = '0.3.3';
+export const APP_VERSION = '0.3.4';
 
 /** package.json on GitHub main — the single source of "latest shipped". */
 export const GITHUB_PACKAGE_URL =

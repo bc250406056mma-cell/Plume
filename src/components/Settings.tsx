@@ -689,6 +689,15 @@ export default function Settings({
                 <div className="settings-row-value">models.dev</div>
               </div>
               <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Ollama Cloud</div>
+                  <div className="settings-row-desc">
+                    30 key-backed models in the picker — inference needs an
+                    Ollama plan at ollama.com/plans
+                  </div>
+                </div>
+              </div>
+              <div className="settings-row">
                 <div className="settings-row-label">Fonts</div>
                 <div className="settings-row-value">DM Sans · Newsreader (bundled)</div>
               </div>
