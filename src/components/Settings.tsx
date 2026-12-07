@@ -555,6 +555,42 @@ export default function Settings({
                 <div className="settings-row-value">Plume 0.1.0</div>
               </div>
               <div className="settings-row">
+                <div className="settings-row-label">Website</div>
+                <div className="settings-row-value">
+                  <a
+                    href="https://plume-xi-sable.vercel.app/"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    plume-xi-sable.vercel.app
+                  </a>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div className="settings-row-label">Android app</div>
+                <div className="settings-row-value">
+                  <a
+                    href="https://github.com/bc250406056mma-cell/Plume/releases/download/android-latest/Plume.apk"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    Download APK
+                  </a>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div className="settings-row-label">Source</div>
+                <div className="settings-row-value">
+                  <a
+                    href="https://github.com/bc250406056mma-cell/Plume"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    GitHub
+                  </a>
+                </div>
+              </div>
+              <div className="settings-row">
                 <div className="settings-row-label">Design</div>
                 <div className="settings-row-value">Figma — Plume Agent Interface</div>
               </div>

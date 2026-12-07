@@ -36,6 +36,36 @@ function upstreamPayload(raw: string, fallback: Record<string, unknown>): unknow
   return raw ? { error: raw } : fallback;
 }
 
+/** Production origin — attribution fallback when no page origin is sent. */
+const SITE_ORIGIN = 'https://plume-xi-sable.vercel.app';
+
+/**
+ * Origin of the page that called us, for OpenRouter's HTTP-Referer:
+ * browser Origin/Referer header first, then Vercel's forwarded host,
+ * then the deployed site.
+ */
+function requestOrigin(req: IncomingMessage): string {
+  const origin = req.headers.origin;
+  if (typeof origin === 'string' && origin !== 'null' && origin.startsWith('http')) {
+    return origin;
+  }
+  const referer = req.headers.referer;
+  if (typeof referer === 'string') {
+    try {
+      return new URL(referer).origin;
+    } catch {
+      /* malformed — fall through */
+    }
+  }
+  const proto = req.headers['x-forwarded-proto'];
+  const host = req.headers.host;
+  if (typeof host === 'string' && host) {
+    const p = Array.isArray(proto) ? proto[0] : proto;
+    if (p === 'http' || p === 'https') return `${p}://${host}`;
+  }
+  return SITE_ORIGIN;
+}
+
 /**
  * Read the request body as bytes.
  * Vercel may expose a pre-parsed body (req.body / req.rawBody); locally the
@@ -92,13 +122,16 @@ export async function handleChat(
   }
 
   const { ctrl, done } = guard(req, res);
+  // Attribute the request to the page that made it (dev server or the
+  // deployed site) instead of hardcoding localhost.
+  const pageOrigin = requestOrigin(req);
   try {
     const upstream = await fetch(OPENROUTER_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
-        'HTTP-Referer': 'http://localhost:3000',
+        'HTTP-Referer': pageOrigin,
         'X-Title': 'Plume',
       },
       body: JSON.stringify({

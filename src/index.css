@@ -1303,6 +1303,14 @@ textarea {
   color: var(--text-secondary);
   text-align: right;
 }
+.settings-row-value a {
+  color: var(--accent);
+  text-decoration: none;
+}
+.settings-row-value a:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .settings-btn {
   border: 1px solid var(--border);
   background: var(--bg-tertiary);
