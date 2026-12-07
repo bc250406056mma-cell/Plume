@@ -51,16 +51,22 @@ type Props = {
 };
 
 const SECTIONS = [
-  { id: 'profile', label: 'Profile', icon: User },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
-  { id: 'general', label: 'General', icon: SlidersHorizontal },
-  { id: 'voice', label: 'Voice', icon: Mic },
-  { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard },
-  { id: 'data', label: 'Data', icon: Database },
-  { id: 'about', label: 'About', icon: Info },
+  { id: 'profile', label: 'Profile', icon: User, group: 'Account' },
+  { id: 'appearance', label: 'Appearance', icon: Palette, group: 'Preferences' },
+  { id: 'general', label: 'General', icon: SlidersHorizontal, group: 'Preferences' },
+  { id: 'voice', label: 'Voice', icon: Mic, group: 'Preferences' },
+  { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard, group: 'App' },
+  { id: 'data', label: 'Data', icon: Database, group: 'App' },
+  { id: 'about', label: 'About', icon: Info, group: 'App' },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]['id'];
+
+/** Nested groups, Claude-style: a heading with its sections beneath it. */
+const GROUPS = (['Account', 'Preferences', 'App'] as const).map((label) => ({
+  label,
+  items: SECTIONS.filter((s) => s.group === label),
+}));
 
 export default function Settings({
   open,
@@ -90,12 +96,6 @@ export default function Settings({
   voiceWarn,
 }: Props) {
   const [section, setSection] = useState<SectionId>('appearance');
-
-  // On phones the section nav scrolls sideways — keep the active chip visible.
-  useEffect(() => {
-    const el = document.querySelector('.settings-nav-item.active');
-    el?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-  }, [section]);
   const [designing, setDesigning] = useState(false);
   const [designMsg, setDesignMsg] = useState<string | null>(null);
 
@@ -161,22 +161,52 @@ export default function Settings({
         role="dialog"
         aria-label="Settings"
       >
-        <nav className="settings-nav">
+        <nav className="settings-nav" aria-label="Settings sections">
           <div className="settings-nav-title">Settings</div>
-          {SECTIONS.map((s) => {
-            const Icon = s.icon;
-            return (
-              <button
-                key={s.id}
-                className={`settings-nav-item${section === s.id ? ' active' : ''}`}
-                type="button"
-                onClick={() => setSection(s.id)}
-              >
-                <Icon />
-                {s.label}
-              </button>
-            );
-          })}
+
+          {/* Narrow screens: one dropdown, so no section is ever cut off. */}
+          <label className="settings-nav-select">
+            <span className="sr-only">Settings section</span>
+            <select
+              value={section}
+              onChange={(e) => setSection(e.target.value as SectionId)}
+            >
+              {GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.items.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.label}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+
+          {/* Wide screens: grouped vertical list. */}
+          <div className="settings-nav-list">
+            {GROUPS.map((g) => (
+              <div key={g.label} className="settings-nav-group">
+                <div className="settings-nav-group-label">{g.label}</div>
+                {g.items.map((s) => {
+                  const Icon = s.icon;
+                  return (
+                    <button
+                      key={s.id}
+                      className={`settings-nav-item${
+                        section === s.id ? ' active' : ''
+                      }`}
+                      type="button"
+                      onClick={() => setSection(s.id)}
+                    >
+                      <Icon />
+                      {s.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </nav>
 
         <div className="settings-content">

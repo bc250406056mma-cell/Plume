@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Feather } from 'lucide-react';
 import type { Msg } from '../data/mock';
+import Markdown from './Markdown';
 
 type Props = { messages: Msg[]; thinking: boolean; userName: string };
 
@@ -28,7 +29,21 @@ export default function Chat({ messages, thinking, userName }: Props) {
                 <div className="msg-name">
                   {m.role === 'assistant' ? 'Plume' : userName || 'You'}
                 </div>
-                <div className={m.error ? 'msg-text error' : 'msg-text'}>{m.text}</div>
+                <div
+                  className={
+                    m.error
+                      ? 'msg-text error'
+                      : m.role === 'assistant'
+                        ? 'msg-text md-text'
+                        : 'msg-text'
+                  }
+                >
+                  {m.role === 'assistant' && !m.error ? (
+                    <Markdown>{m.text}</Markdown>
+                  ) : (
+                    m.text
+                  )}
+                </div>
               </div>
             </div>
           ))}
