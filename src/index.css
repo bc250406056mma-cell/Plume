@@ -1133,16 +1133,21 @@ textarea {
 }
 
 /* ── Settings ──────────────────────────────────────────── */
-.settings-panel {
-  width: min(680px, calc(100vw - 32px));
-  height: min(540px, 80vh);
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  box-shadow: var(--shadow-modal);
+/* Settings is a real page, not an overlay: fixed, full-viewport with its
+   own top bar. Nav + content sit side by side beneath the bar. */
+.settings-page {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
   display: flex;
-  overflow: hidden;
-  animation: modal-in 0.16s ease both;
+  flex-direction: column;
+  background: var(--bg-card);
+  animation: fade 0.14s ease both;
+}
+.settings-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
 }
 .settings-nav {
   width: 184px;
@@ -1154,12 +1159,6 @@ textarea {
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;
-}
-.settings-nav-title {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text);
-  padding: 2px 10px 12px;
 }
 .settings-nav-item {
   display: flex;
@@ -1221,11 +1220,6 @@ textarea {
   padding: 22px 26px;
   overflow-y: auto;
   position: relative;
-}
-.settings-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
 }
 .settings-heading {
   font-size: 16.5px;
@@ -2090,9 +2084,6 @@ textarea {
   .search-modal {
     max-height: calc(100dvh - 24px);
   }
-  .settings-panel {
-    max-height: calc(100dvh - 24px);
-  }
   .search-list {
     max-height: min(300px, 46vh);
   }
@@ -2179,10 +2170,6 @@ textarea {
     width: 132px;
     padding: 12px 6px;
   }
-  .settings-nav-title {
-    font-size: 14px;
-    padding: 2px 8px 10px;
-  }
   .settings-nav-item {
     gap: 7px;
     padding: 10px 8px;
@@ -2199,10 +2186,6 @@ textarea {
 @media (max-height: 560px) {
   .overlay {
     padding-top: max(8px, env(safe-area-inset-top));
-  }
-  .settings-panel {
-    height: calc(100dvh - 16px);
-    max-height: calc(100dvh - 16px);
   }
   .model-picker,
   .search-modal {
@@ -2221,34 +2204,12 @@ textarea {
   }
 }
 
-/* ── Settings as its own full-screen page (≤480px, gated by JS) ──
-   Mobile never shows the two-column modal: a back bar sits on top and the
-   grouped list / section content swap in place (list screen ↔ section
-   screen). Desktop widths keep the modal unchanged. */
-.overlay.overlay-page {
-  padding: 0;
-  align-items: stretch;
-  justify-content: stretch;
-  overflow: hidden;
-  background: var(--bg-primary);
-  backdrop-filter: none;
-}
-.settings-panel.settings-page {
-  width: 100%;
-  height: 100dvh;
-  max-height: none;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: var(--bg-card);
-  flex-direction: column;
-  animation: none;
-}
+/* ── Settings top bar — the page has no overlay/backdrop at any width ── */
 .settings-bar {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: calc(env(safe-area-inset-top) + 6px) 8px 6px;
+  padding: calc(env(safe-area-inset-top) + 8px) 10px 8px;
   background: var(--bg-secondary);
   border-bottom: 1px solid var(--border);
   flex-shrink: 0;
@@ -2262,46 +2223,38 @@ textarea {
   font-weight: 600;
   color: var(--text);
 }
-/* List screen: the grouped nav fills the page, content stays hidden. */
-.settings-panel.page-list .settings-nav {
+/* Narrow screens: one screen at a time — the grouped list fills the page
+   and content stays hidden; tapping a row swaps to that section's screen. */
+.settings-page.is-narrow .settings-nav {
+  display: none;
+}
+.settings-page.is-narrow.view-list .settings-nav {
   display: flex;
   width: 100%;
-  flex: 1;
-  min-height: 0;
   border-right: 0;
   padding: 14px 12px calc(20px + env(safe-area-inset-bottom));
   overflow-y: auto;
 }
-.settings-panel.page-list .settings-nav-title {
-  display: none;
-}
-.settings-panel.page-list .settings-nav-list {
+.settings-page.is-narrow.view-list .settings-nav-list {
   gap: 18px;
 }
-.settings-panel.page-list .settings-nav-item {
+.settings-page.is-narrow.view-list .settings-nav-item {
   padding: 13px 12px;
   gap: 11px;
   font-size: 14.5px;
   border-radius: 10px;
 }
-.settings-panel.page-list .settings-nav-item .lucide {
+.settings-page.is-narrow.view-list .settings-nav-item .lucide {
   width: 17px;
   height: 17px;
 }
-.settings-panel.page-list .settings-nav-group-label {
+.settings-page.is-narrow.view-list .settings-nav-group-label {
   font-size: 11px;
   padding: 0 12px;
 }
-.settings-panel.page-list .settings-content {
+.settings-page.is-narrow.view-list .settings-content {
   display: none;
 }
-/* Section screen: nav hides, the section takes over the whole page. */
-.settings-panel.settings-page:not(.page-list) .settings-nav {
-  display: none;
-}
-.settings-panel.settings-page:not(.page-list) .settings-content {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
+.settings-page.is-narrow:not(.view-list) .settings-content {
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
 }

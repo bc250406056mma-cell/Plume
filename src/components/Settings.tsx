@@ -17,7 +17,6 @@ import {
   User,
   Volume2,
   Wand2,
-  X,
 } from 'lucide-react';
 import { voiceStatusText, type ElVoice } from '../voice';
 import {
@@ -218,39 +217,35 @@ export default function Settings({
 
   return (
     <div
-      className={`overlay${isNarrow ? ' overlay-page' : ''}`}
-      onMouseDown={onClose}
+      className={`settings-page${isNarrow ? ' is-narrow' : ''}${
+        isNarrow && mobileView === 'list' ? ' view-list' : ''
+      }`}
+      role="dialog"
+      aria-label="Settings"
     >
-      <div
-        className={`settings-panel${isNarrow ? ' settings-page' : ''}${
-          isNarrow && mobileView === 'list' ? ' page-list' : ''
-        }`}
-        onMouseDown={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-label="Settings"
-      >
-        {/* Mobile: back bar driving list ↔ section navigation. */}
-        {isNarrow && (
-          <div className="settings-bar">
-            <button
-              className="icon-btn settings-back"
-              type="button"
-              aria-label={mobileView === 'section' ? 'Back' : 'Close settings'}
-              onClick={() =>
-                mobileView === 'section' ? setMobileView('list') : onClose()
-              }
-            >
-              <ArrowLeft />
-            </button>
-            <span className="settings-bar-title">
-              {mobileView === 'list' ? 'Settings' : sectionLabel}
-            </span>
-          </div>
-        )}
+      {/* Top bar: ← steps back to the list on mobile, closes on desktop. */}
+      <div className="settings-bar">
+        <button
+          className="icon-btn settings-back"
+          type="button"
+          aria-label={
+            isNarrow && mobileView === 'section' ? 'Back' : 'Close settings'
+          }
+          onClick={() =>
+            isNarrow && mobileView === 'section'
+              ? setMobileView('list')
+              : onClose()
+          }
+        >
+          <ArrowLeft />
+        </button>
+        <span className="settings-bar-title">
+          {isNarrow && mobileView === 'section' ? sectionLabel : 'Settings'}
+        </span>
+      </div>
 
+      <div className="settings-body">
         <nav className="settings-nav" aria-label="Settings sections">
-          <div className="settings-nav-title">Settings</div>
-
           {/* Claude-style grouped vertical list — shown at every width,
               including portrait phones. */}
           <div className="settings-nav-list">
@@ -283,15 +278,6 @@ export default function Settings({
         </nav>
 
         <div className="settings-content">
-          <button
-            className="icon-btn settings-close"
-            type="button"
-            title="Close"
-            onClick={onClose}
-          >
-            <X />
-          </button>
-
           {section === 'profile' && (
             <>
               <h2 className="settings-heading">Profile</h2>
