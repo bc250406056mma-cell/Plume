@@ -200,7 +200,9 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
         <div className="model-footer">
           <Sparkles />
           {freeOnly
-            ? `${filtered.length} models — OpenCode, free list + Ollama on your keys`
+            ? `${filtered.length} models — ${
+                opencodeModels.length > 0 ? 'OpenCode, ' : ''
+              }free list + Ollama on your keys`
             : `Catalog by models.dev + OpenCode — ${filtered.length} models`}
         </div>
       </div>
