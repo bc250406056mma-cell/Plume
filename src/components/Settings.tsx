@@ -698,6 +698,15 @@ export default function Settings({
                 </div>
               </div>
               <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">OpenCode</div>
+                  <div className="settings-row-desc">
+                    Gateway models (Claude, GPT, Gemini, Grok…) in the picker —
+                    needs balance or opencode.ai/go
+                  </div>
+                </div>
+              </div>
+              <div className="settings-row">
                 <div className="settings-row-label">Fonts</div>
                 <div className="settings-row-value">DM Sans · Newsreader (bundled)</div>
               </div>

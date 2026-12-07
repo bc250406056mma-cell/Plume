@@ -17,12 +17,13 @@ import {
 } from './history';
 import {
   DEFAULT_MODEL_INFO,
+  buildChatCandidates,
+  loadFreeModels,
   loadModels,
-  resolveModelTarget,
   type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
-import { friendlyError, streamChat } from './api';
+import { friendlyError, isFailoverError, streamChat } from './api';
 import {
   DEFAULT_EL_VOICE,
   fetchVoices,
@@ -107,6 +108,8 @@ export default function App() {
     return [];
   });
   const abortRef = useRef<AbortController | null>(null);
+  /** Models that just failed (429/billing/…) → skip them for a minute. */
+  const failedAtRef = useRef<Map<string, number>>(new Map());
 
   // ---- built-in updater: polls GitHub main, auto-installs when idle ----
   const [pendingUpdate, setPendingUpdate] = useState<string | null>(null);
@@ -384,45 +387,85 @@ export default function App() {
     abortRef.current = ctrl;
 
     void (async () => {
-      let firstDelta = true;
       let full = '';
       try {
-        const all = await loadModels();
-        const target = resolveModelTarget(model, all);
-        await streamChat({
-          model: target.id,
-          provider: target.provider,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            ...withUser.map((m) => ({ role: m.role, content: m.text })),
-          ],
-          signal: ctrl.signal,
-          onDelta: (delta) => {
-            full += delta;
-            if (firstDelta) {
-              firstDelta = false;
-              setThinking(false);
-            }
-            setMessages((prev) =>
-              prev.map((m) =>
-                m.id === assistantId ? { ...m, text: m.text + delta } : m,
-              ),
-            );
-          },
-        });
+        const [all, free] = await Promise.all([loadModels(), loadFreeModels()]);
+        // Best-first queue: picked model → Auto default → rest of free list.
+        const candidates = buildChatCandidates(model, all, free);
+        const key = (c: { target: { provider: string; id: string } }) =>
+          `${c.target.provider}/${c.target.id}`;
+        // "No limited select": a model that failed in the last minute goes to
+        // the back of the queue instead of being tried again right away.
+        const now = Date.now();
+        const fresh = candidates.filter(
+          (c) => now - (failedAtRef.current.get(key(c)) ?? 0) > 60_000,
+        );
+        // Cap the walk: each extra try costs one of the 50 free requests/day.
+        const queue = (fresh.length > 0 ? fresh : candidates).slice(0, 5);
+
+        let lastErr: unknown = null;
+        let used: (typeof queue)[number] | null = null;
+        for (let i = 0; i < queue.length; i++) {
+          const cand = queue[i];
+          full = '';
+          let gotFirst = false;
+          try {
+            await streamChat({
+              model: cand.target.id,
+              provider: cand.target.provider,
+              messages: [
+                { role: 'system', content: systemPrompt },
+                ...withUser.map((m) => ({ role: m.role, content: m.text })),
+              ],
+              signal: ctrl.signal,
+              onDelta: (delta) => {
+                full += delta;
+                if (!gotFirst) {
+                  gotFirst = true;
+                  setThinking(false);
+                }
+                setMessages((prev) =>
+                  prev.map((m) =>
+                    m.id === assistantId ? { ...m, text: m.text + delta } : m,
+                  ),
+                );
+              },
+            });
+            lastErr = null;
+            used = cand;
+            break;
+          } catch (err) {
+            if (ctrl.signal.aborted) return;
+            failedAtRef.current.set(key(cand), Date.now());
+            lastErr = err;
+            // Keep whatever already streamed; only rotate on a clean failure.
+            if (full !== '' || !isFailoverError(err) || i === queue.length - 1)
+              break;
+          }
+        }
+        if (lastErr) throw lastErr;
+
         setThinking(false);
+        if (used && used !== queue[0]) {
+          // The first model was busy — say which one actually answered.
+          const note = `*ℹ️ ${queue[0].label} is busy — answered by ${used.label}.*\n\n`;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId && !m.error ? { ...m, text: note + m.text } : m,
+            ),
+          );
+        }
         if (voiceOn && full.trim()) speak(full);
         // stream ended with no content at all
-        setMessages((prev) => {
-          const cur = prev.find((m) => m.id === assistantId);
-          if (cur && cur.text === '')
-            return prev.map((m) =>
+        if (full === '') {
+          setMessages((prev) =>
+            prev.map((m) =>
               m.id === assistantId
                 ? { ...m, text: '⚠ Empty response — try another free model.', error: true }
                 : m,
-            );
-          return prev;
-        });
+            ),
+          );
+        }
       } catch (err) {
         if (ctrl.signal.aborted) return;
         setThinking(false);

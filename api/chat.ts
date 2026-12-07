@@ -21,6 +21,7 @@ export default async function handler(
       res,
       process.env.OPENROUTER_API_KEY ?? '',
       process.env.OLLAMA_API_KEY ?? '',
+      process.env.OPENCODE_API_KEY ?? '',
     );
   } catch (err) {
     if (!res.headersSent) {

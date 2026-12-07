@@ -9,7 +9,7 @@ export interface ChatTurn {
 
 interface StreamOpts {
   model: string;
-  /** Upstream provider — 'openrouter' (default) or 'ollama'. */
+  /** Upstream provider — 'openrouter' (default), 'ollama' or 'opencode'. */
   provider?: string;
   messages: ChatTurn[];
   signal?: AbortSignal;
@@ -91,20 +91,47 @@ export async function streamChat(opts: StreamOpts): Promise<void> {
   }
 }
 
+/**
+ * Is this error worth trying the next model for? Rate limits, billing,
+ * retired/missing models and upstream flakiness are — the queue rotates past
+ * them. Missing keys, bad payloads and an unreachable server are fatal:
+ * every candidate would fail the same way, so show the real reason.
+ */
+export function isFailoverError(err: unknown): boolean {
+  const raw = err instanceof Error ? err.message : String(err);
+  if (/API_KEY missing|invalid JSON|Can't reach the API|^\s*0:/i.test(raw))
+    return false;
+  // Account-wide daily cap — every free model fails the same way, so
+  // rotating would only burn the remaining requests for nothing.
+  if (/free-models-per-day|free_model_daily|free-model daily limit/i.test(raw))
+    return false;
+  // Tool-only models can't answer a plain message — rotate past them too.
+  if (/toolcall model|non-empty 'tools' array|tool choice/i.test(raw)) return true;
+  return /^\s*(401|402|403|404|409|410|429|5\d\d)\b|rate limit|retired|No endpoints found|balance is empty|FreeUsageLimit|Payment Required/i.test(
+    raw,
+  );
+}
+
 /** Turn a thrown error into a user-friendly chat message. */
 export function friendlyError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   if (/aborted/i.test(raw)) return '';
+  if (/balance is empty|add balance|OpenCode Go|FreeUsageLimit/i.test(raw))
+    return '⚠ OpenCode needs billing — add balance or subscribe at opencode.ai/go, then try again.';
   if (/^\s*402\b|payment required|add credits|add usage credits/i.test(raw))
-    return '⚠ This model needs paid credits — add OpenRouter credits or an Ollama plan (ollama.com/plans), or pick a free (:free) model.';
+    return '⚠ This model needs paid credits — add OpenRouter credits, an Ollama plan (ollama.com/plans) or OpenCode balance, or pick a free model.';
+  if (/free-models-per-day|free_model_daily|free-model daily limit/i.test(raw))
+    return '⚠ OpenRouter free-model daily limit reached (50/day) — resets at midnight UTC (5 AM local). Add $10 credits for 1000/day: openrouter.ai/settings/credits';
   if (/^\s*429\b|rate limit/i.test(raw))
-    return '⚠ Rate limited by OpenRouter — wait a few seconds and send again.';
+    return '⚠ Rate limited — wait a few seconds and send again.';
   if (/^\s*401\b|unauthorized/i.test(raw))
-    return '⚠ The provider rejected the API key — check OPENROUTER_API_KEY / OLLAMA_API_KEY in .env.';
+    return '⚠ The provider rejected the API key — check OPENROUTER_API_KEY / OLLAMA_API_KEY / OPENCODE_API_KEY in .env.';
   if (/OPENROUTER_API_KEY missing/i.test(raw))
     return '⚠ Server has no OpenRouter key — set OPENROUTER_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
   if (/OLLAMA_API_KEY missing/i.test(raw))
     return '⚠ Server has no Ollama key — set OLLAMA_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
+  if (/OPENCODE_API_KEY missing/i.test(raw))
+    return '⚠ Server has no OpenCode key — set OPENCODE_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
   if (/^\s*0:|Failed to fetch|NetworkError|load failed/i.test(raw))
     return "⚠ Can't reach the API server — is `npm run dev` still running?";
   if (/^\s*404\b|model.*not found|No endpoints found/i.test(raw)) {

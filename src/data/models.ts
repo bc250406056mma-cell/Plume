@@ -173,12 +173,78 @@ export async function loadFreeModels(): Promise<FreeModel[]> {
 
 export const isFreeModel = (m: { id: string }) => m.id.endsWith(':free');
 
-export type ChatTarget = { provider: 'openrouter' | 'ollama'; id: string };
+// --- OpenCode (own endpoint, key-backed) ---------------------------------
+
+export const OPENCODE_PROVIDER_ID = 'opencode';
+export const OPENCODE_PROVIDER_NAME = 'OpenCode';
+
+type RawOpenCodeModel = {
+  id: string;
+  name?: string;
+  description?: string;
+  context?: number;
+  output?: number;
+  reasoning?: boolean;
+  toolCall?: boolean;
+};
+
+type OpenCodeModelsResponse = {
+  ready?: boolean;
+  reason?: string;
+  models?: RawOpenCodeModel[];
+};
+
+let opencodeCache: ModelInfo[] | null = null;
+let opencodeInflight: Promise<ModelInfo[]> | null = null;
+
+/**
+ * Chat models from OpenCode's own gateway, proxied through /api/opencode-models
+ * so OPENCODE_API_KEY never reaches the browser. Empty list when the server
+ * has no key — the picker just omits the group.
+ */
+export async function loadOpenCodeModels(): Promise<ModelInfo[]> {
+  if (opencodeCache) return opencodeCache;
+  if (opencodeInflight) return opencodeInflight;
+
+  opencodeInflight = (async () => {
+    try {
+      const res = await fetch('/api/opencode-models');
+      if (!res.ok) return [];
+      const payload = (await res.json()) as OpenCodeModelsResponse;
+      if (!payload.ready || !Array.isArray(payload.models)) return [];
+      opencodeCache = payload.models
+        .filter((m) => m.id)
+        .map((m) => ({
+          id: m.id,
+          name: m.name || m.id,
+          description: m.description,
+          provider: OPENCODE_PROVIDER_ID,
+          providerName: OPENCODE_PROVIDER_NAME,
+          context: m.context,
+          output: m.output,
+          reasoning: m.reasoning,
+          toolCall: m.toolCall,
+        }));
+      return opencodeCache;
+    } catch {
+      return [];
+    } finally {
+      opencodeInflight = null;
+    }
+  })();
+
+  return opencodeInflight;
+}
+
+export type ChatTarget = {
+  provider: 'openrouter' | 'ollama' | 'opencode';
+  id: string;
+};
 
 /**
  * Resolve a picked model to the provider + id the server should call.
  * null (Auto) and unmapped vendors fall back to the free OpenRouter default;
- * Ollama Cloud models go to Ollama's own endpoint.
+ * Ollama Cloud and OpenCode models go to their own endpoints.
  */
 export function resolveModelTarget(
   m: ModelInfo | null,
@@ -188,6 +254,7 @@ export function resolveModelTarget(
   if (m.provider === 'openrouter') return { provider: 'openrouter', id: m.id };
   if (m.provider === 'ollama-cloud')
     return { provider: 'ollama', id: m.id };
+  if (m.provider === 'opencode') return { provider: 'opencode', id: m.id };
   const exact = `${m.provider}/${m.id}`;
   const hit =
     all.find((x) => x.provider === 'openrouter' && x.id === exact) ??
@@ -195,6 +262,34 @@ export function resolveModelTarget(
       (x) => x.provider === 'openrouter' && x.id.endsWith(`/${m.id}`),
     );
   return { provider: 'openrouter', id: hit?.id ?? DEFAULT_FREE_MODEL };
+}
+
+export type ChatCandidate = { target: ChatTarget; label: string };
+
+/**
+ * Models to try for a single send, best-first: an explicitly picked model
+ * first, then Auto's default free model, then the rest of the free list.
+ * Deduped by provider/id so a fallback never repeats the model that just
+ * failed — the caller walks the queue when a model is rate-limited or down.
+ */
+export function buildChatCandidates(
+  picked: ModelInfo | null,
+  all: ModelInfo[],
+  free: FreeModel[],
+): ChatCandidate[] {
+  const out: ChatCandidate[] = [];
+  const seen = new Set<string>();
+  const add = (target: ChatTarget, label: string) => {
+    const key = `${target.provider}/${target.id}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ target, label });
+  };
+
+  if (picked) add(resolveModelTarget(picked, all), picked.name);
+  add({ provider: 'openrouter', id: DEFAULT_FREE_MODEL }, DEFAULT_MODEL_INFO.name);
+  for (const f of free) add({ provider: 'openrouter', id: f.id }, f.name);
+  return out;
 }
 
 export function formatContext(n?: number): string {

@@ -9,6 +9,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OLLAMA_URL = 'https://ollama.com/v1/chat/completions';
+const OPENCODE_URL = 'https://opencode.ai/inference/v1/chat/completions';
+const OPENCODE_MODELS_URL = 'https://opencode.ai/inference/v1/models';
 const ELEVENLABS_STT_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
 const EL_BASE = 'https://api.elevenlabs.io/v1';
 
@@ -98,12 +100,13 @@ function guard(req: IncomingMessage, res: ServerResponse): {
   return { ctrl, done: () => req.off('close', onClose) };
 }
 
-/** POST /api/chat → OpenRouter or Ollama Cloud (SSE piped straight through). */
+/** POST /api/chat → OpenRouter, Ollama Cloud or OpenCode (SSE piped straight through). */
 export async function handleChat(
   req: IncomingMessage,
   res: ServerResponse,
   apiKey: string,
   ollamaKey = '',
+  opencodeKey = '',
 ): Promise<void> {
   const body = await readBody(req);
   let payload: { model?: string; messages?: unknown; provider?: string } = {};
@@ -119,11 +122,19 @@ export async function handleChat(
   }
 
   // The client names the provider; each one uses its own key + endpoint.
-  const isOllama = payload.provider === 'ollama';
-  const key = isOllama ? ollamaKey : apiKey;
-  if (!key) {
+  const provider =
+    payload.provider === 'ollama' || payload.provider === 'opencode'
+      ? payload.provider
+      : 'openrouter';
+  const target =
+    provider === 'ollama'
+      ? { url: OLLAMA_URL, key: ollamaKey, label: 'OLLAMA' }
+      : provider === 'opencode'
+        ? { url: OPENCODE_URL, key: opencodeKey, label: 'OPENCODE' }
+        : { url: OPENROUTER_URL, key: apiKey, label: 'OPENROUTER' };
+  if (!target.key) {
     json(res, 500, {
-      error: `500: ${isOllama ? 'OLLAMA' : 'OPENROUTER'}_API_KEY missing in .env`,
+      error: `500: ${target.label}_API_KEY missing in .env`,
     });
     return;
   }
@@ -133,16 +144,20 @@ export async function handleChat(
   // deployed site) instead of hardcoding localhost.
   const pageOrigin = requestOrigin(req);
   try {
-    const upstream = await fetch(isOllama ? OLLAMA_URL : OPENROUTER_URL, {
+    const upstream = await fetch(target.url, {
       method: 'POST',
-      headers: isOllama
-        ? { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
-        : {
-            Authorization: `Bearer ${key}`,
-            'Content-Type': 'application/json',
-            'HTTP-Referer': pageOrigin,
-            'X-Title': 'Plume',
-          },
+      headers:
+        provider === 'openrouter'
+          ? {
+              Authorization: `Bearer ${target.key}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': pageOrigin,
+              'X-Title': 'Plume',
+            }
+          : {
+              Authorization: `Bearer ${target.key}`,
+              'Content-Type': 'application/json',
+            },
       body: JSON.stringify({
         model: payload.model,
         messages: payload.messages,
@@ -192,6 +207,81 @@ export async function handleChat(
     } else if (!res.writableEnded) {
       res.end();
     }
+  } finally {
+    done();
+  }
+}
+
+/** GET /api/opencode-models → OpenCode's model list (key stays server-side). */
+const OPENCODE_MODELS_TTL_MS = 10 * 60 * 1000;
+let opencodeModelsCache: { at: number; body: unknown } | null = null;
+
+export async function handleOpenCodeModels(
+  req: IncomingMessage,
+  res: ServerResponse,
+  opencodeKey: string,
+): Promise<void> {
+  if (!opencodeKey) {
+    json(res, 200, { ready: false, reason: 'no_key', models: [] });
+    return;
+  }
+  if (opencodeModelsCache && Date.now() - opencodeModelsCache.at < OPENCODE_MODELS_TTL_MS) {
+    json(res, 200, opencodeModelsCache.body);
+    return;
+  }
+
+  const { ctrl, done } = guard(req, res);
+  try {
+    const upstream = await fetch(OPENCODE_MODELS_URL, {
+      headers: { Authorization: `Bearer ${opencodeKey}` },
+      signal: ctrl.signal,
+    });
+    const text = await upstream.text().catch(() => '');
+    if (!upstream.ok) {
+      // 401 = bad key, 403 = no permission — both mean "don't show the list"
+      // rather than showing a broken one; the client falls back silently.
+      json(res, 200, {
+        ready: false,
+        reason: upstream.status === 401 ? 'bad_key' : 'upstream_error',
+        models: [],
+      });
+      return;
+    }
+    let parsed: { data?: unknown[] } = {};
+    try {
+      parsed = JSON.parse(text || '{}');
+    } catch {
+      /* ignore */
+    }
+    const models = (Array.isArray(parsed.data) ? parsed.data : [])
+      .map((m) => {
+        const r = m as Record<string, unknown>;
+        const id = String(r?.id ?? '');
+        const limit = (r?.limit ?? {}) as { context?: number; output?: number };
+        const caps = (r?.capabilities ?? {}) as {
+          reasoning?: { supported?: boolean };
+          tools?: { supported?: boolean };
+        };
+        return {
+          id,
+          name: String(r?.name ?? id),
+          description: typeof r?.description === 'string' ? r.description : undefined,
+          context: typeof limit.context === 'number' ? limit.context : undefined,
+          output: typeof limit.output === 'number' ? limit.output : undefined,
+          reasoning: caps.reasoning?.supported === true,
+          toolCall: caps.tools?.supported === true,
+          // chat-capable only — skip embeddings/image/video/transcribe entries
+          chat: String(r?.type ?? '') === 'chat',
+        };
+      })
+      .filter((m) => m.id && m.chat);
+
+    const body = { ready: true, reason: '', models };
+    opencodeModelsCache = { at: Date.now(), body };
+    json(res, 200, body);
+  } catch {
+    if (ctrl.signal.aborted) return;
+    json(res, 200, { ready: false, reason: 'network_error', models: [] });
   } finally {
     done();
   }
