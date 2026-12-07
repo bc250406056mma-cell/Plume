@@ -399,7 +399,7 @@ textarea {
 .home-inner {
   width: 100%;
   max-width: 700px;
-  /* fill .home so the chips + composer block can pin to the bottom */
+  /* fill .home so the composer can pin to the bottom */
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -443,35 +443,6 @@ textarea {
   font-size: 14.5px;
   color: var(--text-secondary);
   margin: 0 0 28px;
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 26px;
-}
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--bg-chip);
-  border: 1px solid var(--border);
-  color: var(--text-secondary);
-  border-radius: 18px;
-  padding: 8px 13px;
-  font-size: 12.5px;
-  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-}
-.chip:hover {
-  background: var(--bg-tertiary);
-  border-color: var(--border-strong);
-  color: var(--text);
-}
-.chip .lucide {
-  width: 14px;
-  height: 14px;
-  color: var(--text-tertiary);
 }
 .home-composer {
   width: 100%;

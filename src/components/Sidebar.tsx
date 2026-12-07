@@ -1,44 +1,38 @@
 import {
   ChevronDown,
   Clock,
-  Code2,
   Feather,
-  FileText,
-  FolderGit2,
-  GitBranch,
-  Lightbulb,
   Plus,
   Search,
   Settings,
 } from 'lucide-react';
-import { CHANGES, PROJECTS, RECENTS } from '../data/mock';
+import type { Conversation } from '../history';
 
 type Props = {
   open: boolean;
   name: string;
+  history: Conversation[];
   onNewChat: () => void;
   onSearch: () => void;
+  onOpenChat: (id: string) => void;
   onClose: () => void;
   onSettings: () => void;
 };
 
-const CHIP_ICONS: Record<string, typeof Code2> = {
-  code: Code2,
-  bug: GitBranch,
-  file: FileText,
-  lightbulb: Lightbulb,
-};
-
-export const chipIcon = (name: string) => CHIP_ICONS[name] ?? Code2;
-
 export default function Sidebar({
   open,
   name,
+  history,
   onNewChat,
   onSearch,
+  onOpenChat,
   onClose,
   onSettings,
 }: Props) {
+  const recents = [...history]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 5);
+
   return (
     <>
       {open && <div className="sidebar-scrim" onClick={onClose} />}
@@ -63,29 +57,29 @@ export default function Sidebar({
         </nav>
 
         <div className="sidebar-scroll">
-          <div className="section-label">Projects</div>
-          {PROJECTS.map((p) => (
-            <button key={p} className="nav-item" type="button">
-              <FolderGit2 />
-              {p}
-            </button>
-          ))}
-
-          <div className="section-label">Changes</div>
-          {CHANGES.map((c) => (
-            <button key={c} className="recent-item" type="button">
-              {c}
-            </button>
-          ))}
-
-          <div className="section-label">Recents</div>
-          {RECENTS.map((r) => (
-            <button key={r} className="recent-item" type="button">
-              {r}
-            </button>
-          ))}
-          <div style={{ height: 8 }} />
-          <button className="recent-item" type="button" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {recents.length > 0 && (
+            <>
+              <div className="section-label">Recents</div>
+              {recents.map((r) => (
+                <button
+                  key={r.id}
+                  className="recent-item"
+                  type="button"
+                  title={r.title}
+                  onClick={() => onOpenChat(r.id)}
+                >
+                  {r.title}
+                </button>
+              ))}
+              <div style={{ height: 8 }} />
+            </>
+          )}
+          <button
+            className="recent-item"
+            type="button"
+            onClick={onSearch}
+            style={{ display: 'flex', gap: 8, alignItems: 'center' }}
+          >
             <Clock style={{ width: 13, height: 13, flexShrink: 0 }} />
             View all history
           </button>

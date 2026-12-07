@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { MessageSquare, Search as SearchIcon } from 'lucide-react';
-import { RECENTS } from '../data/mock';
+import type { Conversation } from '../history';
 
-type Props = { onClose: () => void };
+type Props = {
+  history: Conversation[];
+  onClose: () => void;
+  onOpen: (id: string) => void;
+};
 
-export default function SearchModal({ onClose }: Props) {
+export default function SearchModal({ history, onClose, onOpen }: Props) {
   const [q, setQ] = useState('');
   const ref = useRef<HTMLInputElement>(null);
 
@@ -17,9 +21,15 @@ export default function SearchModal({ onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const results = q.trim()
-    ? RECENTS.filter((r) => r.toLowerCase().includes(q.trim().toLowerCase()))
-    : RECENTS;
+  const query = q.trim().toLowerCase();
+  const results = [...history]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .filter((c) =>
+      query
+        ? c.title.toLowerCase().includes(query) ||
+          c.messages.some((m) => m.text.toLowerCase().includes(query))
+        : true,
+    );
 
   return (
     <div className="overlay" onMouseDown={onClose}>
@@ -36,13 +46,20 @@ export default function SearchModal({ onClose }: Props) {
           <span className="search-hint">ESC</span>
         </div>
         {results.length === 0 ? (
-          <div className="search-empty">No results for “{q}”</div>
+          <div className="search-empty">
+            {query ? `No results for “${q.trim()}”` : 'No chats yet'}
+          </div>
         ) : (
           <div className="search-list">
-            {results.map((r) => (
-              <button key={r} className="search-item" type="button" onClick={onClose}>
+            {results.map((c) => (
+              <button
+                key={c.id}
+                className="search-item"
+                type="button"
+                onClick={() => onOpen(c.id)}
+              >
                 <MessageSquare />
-                {r}
+                {c.title}
               </button>
             ))}
           </div>

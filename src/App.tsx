@@ -9,6 +9,13 @@ import ModelPicker from './components/ModelPicker';
 import Settings from './components/Settings';
 import { nextId, type Msg } from './data/mock';
 import {
+  loadHistory,
+  newConvId,
+  saveHistory,
+  titleFrom,
+  type Conversation,
+} from './history';
+import {
   DEFAULT_MODEL_INFO,
   loadModels,
   resolveOpenRouterId,
@@ -110,6 +117,36 @@ export default function App() {
     sticky: boolean;
   } | null>(null);
   const installingRef = useRef(false);
+
+  // ---- chat history: real saved conversations (sidebar + search) ----
+  const [history, setHistory] = useState<Conversation[]>(() => loadHistory());
+  const convIdRef = useRef<string | null>(null);
+
+  const persist = (msgs: Msg[]) => {
+    const clean = msgs.filter((m) => !m.error);
+    if (clean.length === 0) return;
+    if (!convIdRef.current) convIdRef.current = newConvId();
+    const conv: Conversation = {
+      id: convIdRef.current,
+      title: titleFrom(clean),
+      messages: clean,
+      updatedAt: Date.now(),
+    };
+    setHistory((prev) => {
+      const next = [conv, ...prev.filter((c) => c.id !== conv.id)].slice(0, 50);
+      saveHistory(next);
+      return next;
+    });
+  };
+
+  // Debounced so a streaming reply saves once when it settles, not on
+  // every token.
+  useEffect(() => {
+    if (messages.length === 0) return;
+    const t = window.setTimeout(() => persist(messages), 500);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
 
   const modelLabel = model ? model.name : undefined;
 
@@ -337,8 +374,8 @@ export default function App() {
   const send = (text: string) => {
     const userMsg: Msg = { id: nextId(), role: 'user', text };
     const assistantId = nextId();
-    const history = [...messages, userMsg];
-    setMessages([...history, { id: assistantId, role: 'assistant', text: '' }]);
+    const withUser = [...messages, userMsg];
+    setMessages([...withUser, { id: assistantId, role: 'assistant', text: '' }]);
     setThinking(true);
 
     abortRef.current?.abort();
@@ -355,7 +392,7 @@ export default function App() {
           model: modelId,
           messages: [
             { role: 'system', content: systemPrompt },
-            ...history.map((m) => ({ role: m.role, content: m.text })),
+            ...withUser.map((m) => ({ role: m.role, content: m.text })),
           ],
           signal: ctrl.signal,
           onDelta: (delta) => {
@@ -404,7 +441,22 @@ export default function App() {
     abortRef.current?.abort();
     abortRef.current = null;
     stopSpeech();
+    persist(messages); // keep the chat we're leaving
+    convIdRef.current = null;
     setMessages([]);
+    setThinking(false);
+    setSidebarOpen(false);
+  };
+
+  const openChat = (id: string) => {
+    const conv = history.find((c) => c.id === id);
+    if (!conv) return;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    stopSpeech();
+    persist(messages); // flush the chat we're leaving
+    convIdRef.current = id;
+    setMessages(conv.messages);
     setThinking(false);
     setSidebarOpen(false);
   };
@@ -442,7 +494,9 @@ export default function App() {
       <Sidebar
         open={sidebarOpen}
         name={name}
+        history={history}
         onNewChat={newChat}
+        onOpenChat={openChat}
         onSearch={() => {
           setSearchOpen(true);
           setSidebarOpen(false);
@@ -501,7 +555,16 @@ export default function App() {
         )}
       </div>
 
-      {searchOpen && <SearchModal onClose={() => setSearchOpen(false)} />}
+      {searchOpen && (
+        <SearchModal
+          history={history}
+          onClose={() => setSearchOpen(false)}
+          onOpen={(id) => {
+            openChat(id);
+            setSearchOpen(false);
+          }}
+        />
+      )}
       <Settings
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
