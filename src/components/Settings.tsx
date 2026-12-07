@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   Check,
   Database,
   Download,
@@ -121,6 +122,29 @@ export default function Settings({
     window.dispatchEvent(new CustomEvent('plume-autoupdate', { detail: on }));
   };
 
+  // Mobile (≤480px): Settings is its own full-screen page — a grouped list
+  // screen and a section screen that swap in place — not the two-column
+  // modal desktop keeps.
+  const [isNarrow, setIsNarrow] = useState(
+    () => window.matchMedia('(max-width: 480px)').matches,
+  );
+  const [mobileView, setMobileView] = useState<'list' | 'section'>('list');
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 480px)');
+    const onChange = () => {
+      setIsNarrow(mq.matches);
+      setMobileView('list');
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // Every open starts at the list screen on mobile.
+  useEffect(() => {
+    if (open) setMobileView('list');
+  }, [open]);
+
   // Compare our bundled version against package.json on GitHub main — if the
   // repo is ahead (stale open tab / old APK shell), offer a reload.
   const checkForUpdate = async () => {
@@ -189,14 +213,41 @@ export default function Settings({
 
   if (!open) return null;
 
+  const sectionLabel =
+    SECTIONS.find((s) => s.id === section)?.label ?? 'Settings';
+
   return (
-    <div className="overlay" onMouseDown={onClose}>
+    <div
+      className={`overlay${isNarrow ? ' overlay-page' : ''}`}
+      onMouseDown={onClose}
+    >
       <div
-        className="settings-panel"
+        className={`settings-panel${isNarrow ? ' settings-page' : ''}${
+          isNarrow && mobileView === 'list' ? ' page-list' : ''
+        }`}
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="Settings"
       >
+        {/* Mobile: back bar driving list ↔ section navigation. */}
+        {isNarrow && (
+          <div className="settings-bar">
+            <button
+              className="icon-btn settings-back"
+              type="button"
+              aria-label={mobileView === 'section' ? 'Back' : 'Close settings'}
+              onClick={() =>
+                mobileView === 'section' ? setMobileView('list') : onClose()
+              }
+            >
+              <ArrowLeft />
+            </button>
+            <span className="settings-bar-title">
+              {mobileView === 'list' ? 'Settings' : sectionLabel}
+            </span>
+          </div>
+        )}
+
         <nav className="settings-nav" aria-label="Settings sections">
           <div className="settings-nav-title">Settings</div>
 
@@ -215,7 +266,11 @@ export default function Settings({
                         section === s.id ? ' active' : ''
                       }`}
                       type="button"
-                      onClick={() => setSection(s.id)}
+                      onClick={() => {
+                        setSection(s.id);
+                        // mobile page: a tap opens that section's screen
+                        if (isNarrow) setMobileView('section');
+                      }}
                     >
                       <Icon />
                       {s.label}
