@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { voiceStatusText, type ElVoice } from '../voice';
+import { APP_VERSION, isNewer } from '../version';
 
 type Theme = 'light' | 'dark';
 
@@ -98,6 +99,31 @@ export default function Settings({
   const [section, setSection] = useState<SectionId>('appearance');
   const [designing, setDesigning] = useState(false);
   const [designMsg, setDesignMsg] = useState<string | null>(null);
+  const [updateState, setUpdateState] = useState<
+    'idle' | 'checking' | 'ok' | 'available' | 'error'
+  >('idle');
+  const [latestVersion, setLatestVersion] = useState('');
+
+  // Compare our bundled version against package.json on GitHub main — if the
+  // repo is ahead (stale open tab / old APK shell), offer a reload.
+  const checkForUpdate = async () => {
+    if (updateState === 'checking') return;
+    setUpdateState('checking');
+    try {
+      const res = await fetch(
+        'https://raw.githubusercontent.com/bc250406056mma-cell/Plume/main/package.json',
+        { cache: 'no-store' },
+      );
+      if (!res.ok) throw new Error(String(res.status));
+      const pkg = (await res.json()) as { version?: string };
+      const latest = (pkg.version ?? '').trim();
+      if (!latest) throw new Error('no version');
+      setLatestVersion(latest);
+      setUpdateState(isNewer(latest, APP_VERSION) ? 'available' : 'ok');
+    } catch {
+      setUpdateState('error');
+    }
+  };
 
   const createVoice = async () => {
     if (designing) return;
@@ -164,26 +190,8 @@ export default function Settings({
         <nav className="settings-nav" aria-label="Settings sections">
           <div className="settings-nav-title">Settings</div>
 
-          {/* Narrow screens: one dropdown, so no section is ever cut off. */}
-          <label className="settings-nav-select">
-            <span className="sr-only">Settings section</span>
-            <select
-              value={section}
-              onChange={(e) => setSection(e.target.value as SectionId)}
-            >
-              {GROUPS.map((g) => (
-                <optgroup key={g.label} label={g.label}>
-                  {g.items.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-
-          {/* Wide screens: grouped vertical list. */}
+          {/* Claude-style grouped vertical list — shown at every width,
+              including portrait phones. */}
           <div className="settings-nav-list">
             {GROUPS.map((g) => (
               <div key={g.label} className="settings-nav-group">
@@ -552,8 +560,45 @@ export default function Settings({
               <p className="settings-sub">Build information.</p>
               <div className="settings-row">
                 <div className="settings-row-label">Version</div>
-                <div className="settings-row-value">Plume 0.1.0</div>
+                <div className="settings-row-value">Plume {APP_VERSION}</div>
               </div>
+              <div className="settings-row">
+                <div className="settings-row-label">Update</div>
+                <div className="settings-row-value">
+                  <button
+                    className="settings-btn"
+                    type="button"
+                    onClick={checkForUpdate}
+                    disabled={updateState === 'checking'}
+                  >
+                    {updateState === 'checking' && (
+                      <Loader2 className="update-spin" size={13} />
+                    )}
+                    {updateState === 'checking'
+                      ? 'Checking…'
+                      : 'Check for update'}
+                  </button>
+                </div>
+              </div>
+              {updateState !== 'idle' && updateState !== 'checking' && (
+                <p className={`update-status ${updateState}`}>
+                  {updateState === 'ok' && `✓ You're up to date (v${APP_VERSION}).`}
+                  {updateState === 'available' && (
+                    <>
+                      v{latestVersion} is available.{' '}
+                      <button
+                        className="settings-btn update-reload"
+                        type="button"
+                        onClick={() => window.location.reload()}
+                      >
+                        Reload
+                      </button>
+                    </>
+                  )}
+                  {updateState === 'error' &&
+                    "⚠ Couldn't reach GitHub — check your connection."}
+                </p>
+              )}
               <div className="settings-row">
                 <div className="settings-row-label">Website</div>
                 <div className="settings-row-value">
