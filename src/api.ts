@@ -97,6 +97,19 @@ export async function streamChat(opts: StreamOpts): Promise<void> {
  * them. Missing keys, bad payloads and an unreachable server are fatal:
  * every candidate would fail the same way, so show the real reason.
  */
+/**
+ * Account-level "you're out of money" failures (402, no credits, payment
+ * required). Every other model on the same provider would fail the same way,
+ * so the caller skips the rest of that provider for this send instead of
+ * burning the whole failover queue on it.
+ */
+export function isCreditsError(err: unknown): boolean {
+  const raw = err instanceof Error ? err.message : String(err);
+  return /402|payment required|no[- ]credits|add (usage )?credits|needs? paid|balance is empty|add balance|FreeUsageLimit/i.test(
+    raw,
+  );
+}
+
 export function isFailoverError(err: unknown): boolean {
   const raw = err instanceof Error ? err.message : String(err);
   if (/API_KEY missing|invalid JSON|Can't reach the API|^\s*0:/i.test(raw))

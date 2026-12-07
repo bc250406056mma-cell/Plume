@@ -22,7 +22,7 @@ android {
         applicationId "com.plume.chat"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 3
-        versionName "0.3.6"
+        versionName "0.3.7"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -25,7 +25,7 @@ import {
   type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
-import { friendlyError, isFailoverError, streamChat } from './api';
+import { friendlyError, isCreditsError, isFailoverError, streamChat } from './api';
 import {
   DEFAULT_EL_VOICE,
   fetchVoices,
@@ -407,13 +407,27 @@ export default function App() {
         const fresh = candidates.filter(
           (c) => now - (failedAtRef.current.get(key(c)) ?? 0) > 60_000,
         );
-        // Cap the walk: each extra try costs one of the 50 free requests/day.
-        const queue = (fresh.length > 0 ? fresh : candidates).slice(0, 5);
+        // Cap the walk: each extra try costs one of the 50 free requests/day,
+        // and no single provider may fill the whole queue — after a couple of
+        // failures its remaining models are unlikely to fare any better.
+        const perProvider = new Map<string, number>();
+        const diverse = (fresh.length > 0 ? fresh : candidates).filter((c) => {
+          const n = perProvider.get(c.target.provider) ?? 0;
+          if (n >= 3) return false;
+          perProvider.set(c.target.provider, n + 1);
+          return true;
+        });
+        const queue = diverse.slice(0, 5);
 
         let lastErr: unknown = null;
         let used: (typeof queue)[number] | null = null;
+        // A provider whose account is broke fails all of its models the same
+        // way — after the first 402, skip its remaining models for this send
+        // so the queue reaches the free ones instead of ending on 402 too.
+        const brokeProviders = new Set<string>();
         for (let i = 0; i < queue.length; i++) {
           const cand = queue[i];
+          if (brokeProviders.has(cand.target.provider)) continue;
           full = '';
           let gotFirst = false;
           try {
@@ -445,6 +459,7 @@ export default function App() {
             if (ctrl.signal.aborted) return;
             failedAtRef.current.set(key(cand), Date.now());
             lastErr = err;
+            if (isCreditsError(err)) brokeProviders.add(cand.target.provider);
             // Keep whatever already streamed; only rotate on a clean failure.
             if (full !== '' || !isFailoverError(err) || i === queue.length - 1)
               break;
