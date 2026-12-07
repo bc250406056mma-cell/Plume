@@ -57,12 +57,18 @@ function apiPlugin(routes: Route[]): Plugin {
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const openrouter = env.OPENROUTER_API_KEY ?? '';
+  const ollama = env.OLLAMA_API_KEY ?? '';
   const elevenlabs = env.ELEVENLABS_API_KEY ?? '';
   return {
     plugins: [
       react(),
       apiPlugin([
-        { path: '/api/chat', method: 'POST', key: openrouter, run: handleChat },
+        {
+          path: '/api/chat',
+          method: 'POST',
+          key: openrouter,
+          run: (req, res) => handleChat(req, res, openrouter, ollama),
+        },
         { path: '/api/stt', method: 'POST', key: elevenlabs, run: handleStt },
         { path: '/api/voices', method: 'GET', key: elevenlabs, run: handleVoices },
         { path: '/api/tts', method: 'POST', key: elevenlabs, run: handleTts },

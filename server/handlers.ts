@@ -8,6 +8,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const OLLAMA_URL = 'https://ollama.com/v1/chat/completions';
 const ELEVENLABS_STT_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
 const EL_BASE = 'https://api.elevenlabs.io/v1';
 
@@ -97,19 +98,15 @@ function guard(req: IncomingMessage, res: ServerResponse): {
   return { ctrl, done: () => req.off('close', onClose) };
 }
 
-/** POST /api/chat → OpenRouter (SSE stream piped straight through). */
+/** POST /api/chat → OpenRouter or Ollama Cloud (SSE piped straight through). */
 export async function handleChat(
   req: IncomingMessage,
   res: ServerResponse,
   apiKey: string,
+  ollamaKey = '',
 ): Promise<void> {
-  if (!apiKey) {
-    json(res, 500, { error: '500: OPENROUTER_API_KEY missing in .env' });
-    return;
-  }
-
   const body = await readBody(req);
-  let payload: { model?: string; messages?: unknown } = {};
+  let payload: { model?: string; messages?: unknown; provider?: string } = {};
   try {
     payload = JSON.parse(body.toString('utf8') || '{}');
   } catch {
@@ -121,19 +118,31 @@ export async function handleChat(
     return;
   }
 
+  // The client names the provider; each one uses its own key + endpoint.
+  const isOllama = payload.provider === 'ollama';
+  const key = isOllama ? ollamaKey : apiKey;
+  if (!key) {
+    json(res, 500, {
+      error: `500: ${isOllama ? 'OLLAMA' : 'OPENROUTER'}_API_KEY missing in .env`,
+    });
+    return;
+  }
+
   const { ctrl, done } = guard(req, res);
   // Attribute the request to the page that made it (dev server or the
   // deployed site) instead of hardcoding localhost.
   const pageOrigin = requestOrigin(req);
   try {
-    const upstream = await fetch(OPENROUTER_URL, {
+    const upstream = await fetch(isOllama ? OLLAMA_URL : OPENROUTER_URL, {
       method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-        'HTTP-Referer': pageOrigin,
-        'X-Title': 'Plume',
-      },
+      headers: isOllama
+        ? { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
+        : {
+            Authorization: `Bearer ${key}`,
+            'Content-Type': 'application/json',
+            'HTTP-Referer': pageOrigin,
+            'X-Title': 'Plume',
+          },
       body: JSON.stringify({
         model: payload.model,
         messages: payload.messages,

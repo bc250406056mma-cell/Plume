@@ -52,9 +52,12 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
   }, [open, onClose]);
 
   const source = useMemo(() => {
+    // Ollama Cloud rides along with the free list (key-backed, always shown).
+    const ollama = models.filter((m) => m.provider === 'ollama-cloud');
     if (freeOnly) {
-      if (freeModels.length > 0) return freeModels.map(freeToModelInfo);
-      return models.filter(isFreeModel); // fallback if free-list fetch failed
+      if (freeModels.length > 0)
+        return [...ollama, ...freeModels.map(freeToModelInfo)];
+      return [...ollama, ...models.filter(isFreeModel)]; // fallback if free-list fetch failed
     }
     return models;
   }, [freeOnly, freeModels, models]);
@@ -157,6 +160,9 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
                     <div className="model-item-main">
                       <span className="model-item-name">{m.name}</span>
                       {isFreeModel(m) && <span className="model-free">FREE</span>}
+                      {m.provider === 'ollama-cloud' && (
+                        <span className="model-key">KEY</span>
+                      )}
                       {m.context && (
                         <span className="model-item-ctx">{formatContext(m.context)}</span>
                       )}
@@ -179,7 +185,7 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
         <div className="model-footer">
           <Sparkles />
           {freeOnly
-            ? `${filtered.length} free models — included with your key`
+            ? `${filtered.length} models — free list + Ollama on your keys`
             : `Catalog by models.dev — ${models.length} models`}
         </div>
       </div>

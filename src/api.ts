@@ -9,6 +9,8 @@ export interface ChatTurn {
 
 interface StreamOpts {
   model: string;
+  /** Upstream provider — 'openrouter' (default) or 'ollama'. */
+  provider?: string;
   messages: ChatTurn[];
   signal?: AbortSignal;
   onDelta: (text: string) => void;
@@ -24,7 +26,11 @@ export async function streamChat(opts: StreamOpts): Promise<void> {
     res = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: opts.model, messages: opts.messages }),
+      body: JSON.stringify({
+        model: opts.model,
+        provider: opts.provider ?? 'openrouter',
+        messages: opts.messages,
+      }),
       signal: opts.signal,
     });
   } catch (err) {
@@ -89,14 +95,16 @@ export async function streamChat(opts: StreamOpts): Promise<void> {
 export function friendlyError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   if (/aborted/i.test(raw)) return '';
-  if (/^\s*402\b|payment required|add credits/i.test(raw))
-    return '⚠ This model needs OpenRouter credits. Pick a free (:free) model — your key works on the free list.';
+  if (/^\s*402\b|payment required|add credits|add usage credits/i.test(raw))
+    return '⚠ This model needs paid credits — add OpenRouter credits or an Ollama plan (ollama.com/plans), or pick a free (:free) model.';
   if (/^\s*429\b|rate limit/i.test(raw))
     return '⚠ Rate limited by OpenRouter — wait a few seconds and send again.';
   if (/^\s*401\b|unauthorized/i.test(raw))
-    return '⚠ OpenRouter rejected the API key — check OPENROUTER_API_KEY in .env.';
+    return '⚠ The provider rejected the API key — check OPENROUTER_API_KEY / OLLAMA_API_KEY in .env.';
   if (/OPENROUTER_API_KEY missing/i.test(raw))
     return '⚠ Server has no OpenRouter key — set OPENROUTER_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
+  if (/OLLAMA_API_KEY missing/i.test(raw))
+    return '⚠ Server has no Ollama key — set OLLAMA_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
   if (/^\s*0:|Failed to fetch|NetworkError|load failed/i.test(raw))
     return "⚠ Can't reach the API server — is `npm run dev` still running?";
   if (/^\s*404\b|model.*not found|No endpoints found/i.test(raw)) {

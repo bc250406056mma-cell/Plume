@@ -18,7 +18,7 @@ import {
 import {
   DEFAULT_MODEL_INFO,
   loadModels,
-  resolveOpenRouterId,
+  resolveModelTarget,
   type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
@@ -388,9 +388,10 @@ export default function App() {
       let full = '';
       try {
         const all = await loadModels();
-        const modelId = resolveOpenRouterId(model, all);
+        const target = resolveModelTarget(model, all);
         await streamChat({
-          model: modelId,
+          model: target.id,
+          provider: target.provider,
           messages: [
             { role: 'system', content: systemPrompt },
             ...withUser.map((m) => ({ role: m.role, content: m.text })),

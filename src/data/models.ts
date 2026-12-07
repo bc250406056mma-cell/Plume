@@ -45,6 +45,7 @@ const PRIORITY = [
   'openrouter',
   'groq',
   'ollama',
+  'ollama-cloud',
 ];
 
 export const PROVIDER_FALLBACK_NAMES: Record<string, string> = {
@@ -172,20 +173,28 @@ export async function loadFreeModels(): Promise<FreeModel[]> {
 
 export const isFreeModel = (m: { id: string }) => m.id.endsWith(':free');
 
-/** Map any picked model to an OpenRouter-callable id; fall back to the free default. */
-export function resolveOpenRouterId(
+export type ChatTarget = { provider: 'openrouter' | 'ollama'; id: string };
+
+/**
+ * Resolve a picked model to the provider + id the server should call.
+ * null (Auto) and unmapped vendors fall back to the free OpenRouter default;
+ * Ollama Cloud models go to Ollama's own endpoint.
+ */
+export function resolveModelTarget(
   m: ModelInfo | null,
   all: ModelInfo[],
-): string {
-  if (!m) return DEFAULT_FREE_MODEL;
-  if (m.provider === 'openrouter') return m.id;
+): ChatTarget {
+  if (!m) return { provider: 'openrouter', id: DEFAULT_FREE_MODEL };
+  if (m.provider === 'openrouter') return { provider: 'openrouter', id: m.id };
+  if (m.provider === 'ollama-cloud')
+    return { provider: 'ollama', id: m.id };
   const exact = `${m.provider}/${m.id}`;
   const hit =
     all.find((x) => x.provider === 'openrouter' && x.id === exact) ??
     all.find(
       (x) => x.provider === 'openrouter' && x.id.endsWith(`/${m.id}`),
     );
-  return hit?.id ?? DEFAULT_FREE_MODEL;
+  return { provider: 'openrouter', id: hit?.id ?? DEFAULT_FREE_MODEL };
 }
 
 export function formatContext(n?: number): string {
