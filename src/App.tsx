@@ -25,7 +25,13 @@ import {
   type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
-import { friendlyError, isCreditsError, isFailoverError, streamChat } from './api';
+import {
+  friendlyError,
+  isCreditsError,
+  isDailyLimitError,
+  isFailoverError,
+  streamChat,
+} from './api';
 import {
   DEFAULT_EL_VOICE,
   fetchVoices,
@@ -459,10 +465,21 @@ export default function App() {
             if (ctrl.signal.aborted) return;
             failedAtRef.current.set(key(cand), Date.now());
             lastErr = err;
-            if (isCreditsError(err)) brokeProviders.add(cand.target.provider);
-            // Keep whatever already streamed; only rotate on a clean failure.
-            if (full !== '' || !isFailoverError(err) || i === queue.length - 1)
-              break;
+            // Account-level walls (out of credits / daily cap) take their
+            // whole provider out of this send — the rest of its models would
+            // fail identically and only waste the attempt budget.
+            if (isCreditsError(err) || isDailyLimitError(err))
+              brokeProviders.add(cand.target.provider);
+            const canRotate =
+              isFailoverError(err) ||
+              isCreditsError(err) ||
+              isDailyLimitError(err);
+            const hasOther = queue
+              .slice(i + 1)
+              .some((c) => !brokeProviders.has(c.target.provider));
+            // Keep whatever already streamed; only rotate on a clean failure
+            // that still has a different provider waiting.
+            if (full !== '' || !canRotate || !hasOther) break;
           }
         }
         if (lastErr) throw lastErr;

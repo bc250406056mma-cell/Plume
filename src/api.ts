@@ -110,6 +110,16 @@ export function isCreditsError(err: unknown): boolean {
   );
 }
 
+/**
+ * The account-wide OpenRouter free-model daily cap. Rotating *within*
+ * OpenRouter is pointless, but other providers are still fair game — so the
+ * caller skips OpenRouter for this send and keeps walking the queue.
+ */
+export function isDailyLimitError(err: unknown): boolean {
+  const raw = err instanceof Error ? err.message : String(err);
+  return /free-models-per-day|free_model_daily|free-model daily limit/i.test(raw);
+}
+
 export function isFailoverError(err: unknown): boolean {
   const raw = err instanceof Error ? err.message : String(err);
   if (/API_KEY missing|invalid JSON|Can't reach the API|^\s*0:/i.test(raw))
