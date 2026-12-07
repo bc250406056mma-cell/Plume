@@ -1,0 +1,450 @@
+/**
+ * Shared /api handlers — one implementation, two runtimes:
+ *   • dev:      Vite middleware   (vite.config.ts)
+ *   • deployed: Vercel functions  (api/*.ts)
+ * API keys stay server-side in both cases (.env locally, Vercel env vars
+ * in production) — the browser never sees them.
+ */
+import type { IncomingMessage, ServerResponse } from 'node:http';
+
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const ELEVENLABS_STT_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
+const EL_BASE = 'https://api.elevenlabs.io/v1';
+
+/** Vercel pre-parses some bodies; the dev middleware leaves the stream raw. */
+type MaybeParsed = IncomingMessage & {
+  body?: unknown;
+  rawBody?: Buffer | string;
+};
+
+/** Reply once with JSON (no-op if headers already went out). */
+function json(res: ServerResponse, status: number, payload: unknown): void {
+  if (res.headersSent) return;
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json');
+  res.end(JSON.stringify(payload));
+}
+
+/** Turn an upstream error body into a JSON payload (raw text → { error }). */
+function upstreamPayload(raw: string, fallback: Record<string, unknown>): unknown {
+  try {
+    const parsed = JSON.parse(raw || 'null');
+    if (parsed !== null) return parsed;
+  } catch {
+    /* not JSON — fall through */
+  }
+  return raw ? { error: raw } : fallback;
+}
+
+/**
+ * Read the request body as bytes.
+ * Vercel may expose a pre-parsed body (req.body / req.rawBody); locally the
+ * stream is untouched — check both, then fall back to streaming.
+ */
+async function readBody(req: IncomingMessage): Promise<Buffer> {
+  const r = req as MaybeParsed;
+  const b = r.body;
+  if (Buffer.isBuffer(b)) return b;
+  if (typeof b === 'string') return Buffer.from(b);
+  if (b && typeof b === 'object') return Buffer.from(JSON.stringify(b));
+  const raw = r.rawBody;
+  if (raw) return Buffer.isBuffer(raw) ? raw : Buffer.from(raw);
+  const chunks: Buffer[] = [];
+  for await (const c of req) chunks.push(c as Buffer);
+  return Buffer.concat(chunks);
+}
+
+/** Abort the upstream call if the client goes away mid-request. */
+function guard(req: IncomingMessage, res: ServerResponse): {
+  ctrl: AbortController;
+  done: () => void;
+} {
+  const ctrl = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) ctrl.abort();
+  };
+  req.on('close', onClose);
+  return { ctrl, done: () => req.off('close', onClose) };
+}
+
+/** POST /api/chat → OpenRouter (SSE stream piped straight through). */
+export async function handleChat(
+  req: IncomingMessage,
+  res: ServerResponse,
+  apiKey: string,
+): Promise<void> {
+  if (!apiKey) {
+    json(res, 500, { error: '500: OPENROUTER_API_KEY missing in .env' });
+    return;
+  }
+
+  const body = await readBody(req);
+  let payload: { model?: string; messages?: unknown } = {};
+  try {
+    payload = JSON.parse(body.toString('utf8') || '{}');
+  } catch {
+    json(res, 400, { error: '400: invalid JSON body' });
+    return;
+  }
+  if (!payload.model || !Array.isArray(payload.messages)) {
+    json(res, 400, { error: '400: model and messages are required' });
+    return;
+  }
+
+  const { ctrl, done } = guard(req, res);
+  try {
+    const upstream = await fetch(OPENROUTER_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'HTTP-Referer': 'http://localhost:3000',
+        'X-Title': 'Plume',
+      },
+      body: JSON.stringify({
+        model: payload.model,
+        messages: payload.messages,
+        stream: true,
+      }),
+      signal: ctrl.signal,
+    });
+
+    if (!upstream.ok || !upstream.body) {
+      const text = await upstream.text().catch(() => '');
+      let detail: unknown = null;
+      try {
+        detail = JSON.parse(text || 'null');
+      } catch {
+        detail = null;
+      }
+      json(
+        res,
+        upstream.status,
+        detail ??
+          (text
+            ? { error: text }
+            : { error: `${upstream.status}: upstream error` }),
+      );
+      return;
+    }
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders?.();
+
+    const reader = upstream.body.getReader();
+    for (;;) {
+      const { done: d, value } = await reader.read();
+      if (d) break;
+      if (!res.write(Buffer.from(value))) {
+        await new Promise<void>((resolve) => res.once('drain', resolve));
+      }
+    }
+    res.end();
+  } catch (err) {
+    if (ctrl.signal.aborted) return; // client went away — not an error
+    if (!res.headersSent) {
+      json(res, 502, { error: `502: ${String((err as Error)?.message ?? err)}` });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  } finally {
+    done();
+  }
+}
+
+/** POST /api/stt (multipart) → ElevenLabs speech-to-text. */
+export async function handleStt(
+  req: IncomingMessage,
+  res: ServerResponse,
+  apiKey: string,
+): Promise<void> {
+  if (!apiKey) {
+    json(res, 500, { error: '500: ELEVENLABS_API_KEY missing in .env' });
+    return;
+  }
+
+  // forward the raw multipart body as-is (boundary comes from content-type)
+  const body = await readBody(req);
+  const contentType = req.headers['content-type'];
+  if (!body.length || !contentType) {
+    json(res, 400, { error: '400: multipart body required' });
+    return;
+  }
+
+  const { ctrl, done } = guard(req, res);
+  try {
+    const upstream = await fetch(ELEVENLABS_STT_URL, {
+      method: 'POST',
+      headers: { 'xi-api-key': apiKey, 'Content-Type': contentType },
+      body: new Uint8Array(body),
+      signal: ctrl.signal,
+    });
+    const text = await upstream.text().catch(() => '');
+    res.statusCode = upstream.status;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(text || JSON.stringify({ error: `${upstream.status}: upstream error` }));
+  } catch (err) {
+    if (ctrl.signal.aborted) return;
+    if (!res.headersSent) {
+      json(res, 502, { error: `502: ${String((err as Error)?.message ?? err)}` });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  } finally {
+    done();
+  }
+}
+
+/** GET /api/voices → account voice list (falls back to client-side built-ins). */
+export async function handleVoices(
+  req: IncomingMessage,
+  res: ServerResponse,
+  apiKey: string,
+): Promise<void> {
+  if (!apiKey) {
+    json(res, 200, { ready: false, reason: 'no_key', voices: [] });
+    return;
+  }
+
+  const { ctrl, done } = guard(req, res);
+  try {
+    const upstream = await fetch(`${EL_BASE}/voices`, {
+      headers: { 'xi-api-key': apiKey },
+      signal: ctrl.signal,
+    });
+    const text = await upstream.text().catch(() => '');
+    if (!upstream.ok) {
+      // The key exists and TTS works even when voices_read is missing
+      // (free-tier keys ship with tts+stt only) — the client then uses its
+      // built-in list of free-plan voices instead of an empty one.
+      const reason =
+        upstream.status === 402
+          ? 'paid_plan_required'
+          : upstream.status === 401 || upstream.status === 403
+            ? 'voices_read_missing'
+            : 'upstream_error';
+      json(res, 200, { ready: true, source: 'builtin', reason, voices: [] });
+      return;
+    }
+    let parsed: { voices?: unknown[] } = {};
+    try {
+      parsed = JSON.parse(text || '{}');
+    } catch {
+      /* ignore */
+    }
+    const voices = Array.isArray(parsed.voices)
+      ? parsed.voices
+          .map((v) => ({
+            id: String((v as Record<string, unknown>)?.voice_id ?? ''),
+            name: String((v as Record<string, unknown>)?.name ?? ''),
+            category: String((v as Record<string, unknown>)?.category ?? 'other'),
+            labels: (v as Record<string, unknown>)?.labels ?? {},
+          }))
+          .filter((v) => v.id)
+      : [];
+    json(res, 200, { ready: true, source: 'api', voices });
+  } catch {
+    if (ctrl.signal.aborted) return;
+    json(res, 200, { ready: false, reason: 'network_error', voices: [] });
+  } finally {
+    done();
+  }
+}
+
+/** POST /api/tts → ElevenLabs text-to-speech audio (mp3 bytes streamed back). */
+export async function handleTts(
+  req: IncomingMessage,
+  res: ServerResponse,
+  apiKey: string,
+): Promise<void> {
+  if (!apiKey) {
+    json(res, 500, { error: '500: ELEVENLABS_API_KEY missing in .env' });
+    return;
+  }
+
+  const body = await readBody(req);
+  let payload: {
+    text?: string;
+    voice_id?: string;
+    model_id?: string;
+    speed?: number;
+    stability?: number;
+    similarity_boost?: number;
+    style?: number;
+  } = {};
+  try {
+    payload = JSON.parse(body.toString('utf8') || '{}');
+  } catch {
+    json(res, 400, { error: '400: invalid JSON body' });
+    return;
+  }
+  const text = String(payload.text ?? '').slice(0, 5000);
+  const voiceId = String(payload.voice_id ?? '').trim();
+  if (!text || !voiceId) {
+    json(res, 400, { error: '400: text and voice_id are required' });
+    return;
+  }
+
+  const { ctrl, done } = guard(req, res);
+  try {
+    const upstream = await fetch(
+      `${EL_BASE}/text-to-speech/${voiceId}?output_format=mp3_22050_32`,
+      {
+        method: 'POST',
+        headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          model_id: String(payload.model_id ?? 'eleven_multilingual_v2'),
+          voice_settings: {
+            stability: Number(payload.stability ?? 0.5),
+            similarity_boost: Number(payload.similarity_boost ?? 0.75),
+            style: Number(payload.style ?? 0),
+            use_speaker_boost: true,
+            speed: Number(payload.speed ?? 1),
+          },
+        }),
+        signal: ctrl.signal,
+      },
+    );
+
+    if (!upstream.ok || !upstream.body) {
+      const detail = await upstream.text().catch(() => '');
+      let parsed: unknown = null;
+      try {
+        parsed = JSON.parse(detail || 'null');
+      } catch {
+        parsed = null;
+      }
+      json(
+        res,
+        upstream.status,
+        parsed ??
+          (detail
+            ? { error: detail }
+            : {
+                error: `${upstream.status}: ElevenLabs TTS error${
+                  upstream.status === 402 ? ' (paid plan required)' : ''
+                }`,
+              }),
+      );
+      return;
+    }
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'no-store');
+    const reader = upstream.body.getReader();
+    for (;;) {
+      const { done: d, value } = await reader.read();
+      if (d) break;
+      if (!res.write(Buffer.from(value))) {
+        await new Promise<void>((resolve) => res.once('drain', resolve));
+      }
+    }
+    res.end();
+  } catch (err) {
+    if (ctrl.signal.aborted) return;
+    if (!res.headersSent) {
+      json(res, 502, { error: `502: ${String((err as Error)?.message ?? err)}` });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  } finally {
+    done();
+  }
+}
+
+/**
+ * POST /api/voice-design → create a generated voice (Voice Design, free tier).
+ * Design → generated_voice_id → text-to-voice → voice_id.
+ */
+export async function handleVoiceDesign(
+  req: IncomingMessage,
+  res: ServerResponse,
+  apiKey: string,
+): Promise<void> {
+  if (!apiKey) {
+    json(res, 500, { error: '500: ELEVENLABS_API_KEY missing in .env' });
+    return;
+  }
+
+  const body = await readBody(req);
+  let payload: { text?: string; description?: string; name?: string } = {};
+  try {
+    payload = JSON.parse(body.toString('utf8') || '{}');
+  } catch {
+    json(res, 400, { error: '400: invalid JSON body' });
+    return;
+  }
+  const description = String(payload.description ?? 'Plume assistant voice').slice(0, 300);
+  const name = String(payload.name ?? 'Plume Voice').slice(0, 100);
+  // Voice Design requires a sample of at least 100 characters.
+  const PAD =
+    ' Every reply is written from scratch for you, in your own words, at your own pace, with care.';
+  let sample = String(payload.text ?? '').trim().slice(0, 1000);
+  if (sample && sample.length < 100) sample = (sample + PAD).slice(0, 1000);
+  if (!sample) {
+    json(res, 400, { error: '400: text is required' });
+    return;
+  }
+
+  try {
+    const designRes = await fetch(`${EL_BASE}/text-to-voice/design`, {
+      method: 'POST',
+      headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: sample, voice_description: description }),
+    });
+    const designText = await designRes.text().catch(() => '');
+    if (!designRes.ok) {
+      json(res, designRes.status, upstreamPayload(designText, {
+        error: `${designRes.status}: voice design failed${
+          designRes.status === 401 ? ' (key needs voice_generation permission)' : ''
+        }`,
+      }));
+      return;
+    }
+    let generatedId = '';
+    try {
+      generatedId = String(JSON.parse(designText || '{}').generated_voice_id ?? '');
+    } catch {
+      /* ignore */
+    }
+    if (!generatedId) {
+      json(res, 502, { error: '502: no generated_voice_id returned' });
+      return;
+    }
+
+    const createRes = await fetch(`${EL_BASE}/text-to-voice`, {
+      method: 'POST',
+      headers: { 'xi-api-key': apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        voice_name: name,
+        voice_description: description,
+        generated_voice_id: generatedId,
+      }),
+    });
+    const createText = await createRes.text().catch(() => '');
+    if (!createRes.ok) {
+      json(res, createRes.status, upstreamPayload(createText, {
+        error: `${createRes.status}: voice creation failed`,
+      }));
+      return;
+    }
+    let voiceId = '';
+    try {
+      voiceId = String(JSON.parse(createText || '{}').voice_id ?? '');
+    } catch {
+      /* ignore */
+    }
+    json(res, 200, { voice_id: voiceId, name });
+  } catch (err) {
+    if (!res.headersSent) {
+      json(res, 502, { error: `502: ${String((err as Error)?.message ?? err)}` });
+    } else if (!res.writableEnded) {
+      res.end();
+    }
+  }
+}

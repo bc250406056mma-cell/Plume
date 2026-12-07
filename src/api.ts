@@ -95,9 +95,16 @@ export function friendlyError(err: unknown): string {
     return '⚠ Rate limited by OpenRouter — wait a few seconds and send again.';
   if (/^\s*401\b|unauthorized/i.test(raw))
     return '⚠ OpenRouter rejected the API key — check OPENROUTER_API_KEY in .env.';
+  if (/OPENROUTER_API_KEY missing/i.test(raw))
+    return '⚠ Server has no OpenRouter key — set OPENROUTER_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
   if (/^\s*0:|Failed to fetch|NetworkError|load failed/i.test(raw))
     return "⚠ Can't reach the API server — is `npm run dev` still running?";
-  if (/^\s*404\b|model.*not found|No endpoints found/i.test(raw))
+  if (/^\s*404\b|model.*not found|No endpoints found/i.test(raw)) {
+    // A bare "404: Not Found" is our own missing route (deploy without the
+    // api/ functions) — not OpenRouter rejecting the model.
+    if (/^\s*404:\s*(Not Found|NOT_FOUND)?\s*$/i.test(raw))
+      return "⚠ API route missing — this deployment isn't serving Plume's server functions.";
     return '⚠ Model not available on OpenRouter — pick another from the picker.';
+  }
   return `⚠ ${raw}`;
 }
