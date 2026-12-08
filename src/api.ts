@@ -179,7 +179,7 @@ export function friendlyError(err: unknown): string {
     // api/ functions) — not OpenRouter rejecting the model.
     if (/^\s*404:\s*(Not Found|NOT_FOUND)?\s*$/i.test(raw))
       return "⚠ API route missing — this deployment isn't serving Plume's server functions.";
-    return '⚠ Model not available on OpenRouter — pick another from the picker.';
+    return '⚠ Model not available on OpenRouter — Auto will rotate to another one.';
   }
   return `⚠ ${raw}`;
 }

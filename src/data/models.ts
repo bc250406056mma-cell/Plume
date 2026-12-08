@@ -33,7 +33,7 @@ type RawCatalog = Record<string, RawProvider>;
 let cache: ModelInfo[] | null = null;
 let inflight: Promise<ModelInfo[]> | null = null;
 
-/** Providers shown first in the picker (popular / well-known). */
+/** Providers listed first wherever models are shown / queued. */
 const PRIORITY = [
   'anthropic',
   'openai',
@@ -200,7 +200,7 @@ let opencodeInflight: Promise<ModelInfo[]> | null = null;
 /**
  * Chat models from OpenCode's own gateway, proxied through /api/opencode-models
  * so OPENCODE_API_KEY never reaches the browser. Empty list when the server
- * has no key — the picker just omits the group.
+ * has no key — Auto simply skips the group.
  */
 export async function loadOpenCodeModels(): Promise<ModelInfo[]> {
   if (opencodeCache) return opencodeCache;
@@ -267,7 +267,7 @@ let nineRouterInflight: Promise<ModelInfo[]> | null = null;
  * Models served by the local 9Router gateway (970+ across every provider it
  * aggregates), proxied through /api/nine-router-models so the gateway URL and
  * key never reach the browser. Empty list when the gateway is off or has no
- * key — the picker simply omits the group.
+ * key — Auto simply skips the group.
  */
 export async function loadNineRouterModels(): Promise<ModelInfo[]> {
   if (nineRouterCache) return nineRouterCache;
@@ -414,7 +414,7 @@ export const CLIENT_KEY_PROVIDERS: Record<ClientKeyId, string> = {
   nineRouter: '9router',
 };
 
-/** Groups shown in Settings → Models (picker visibility + API key). */
+/** Groups shown in Settings → Models (each can be switched off for Auto). */
 export const PROVIDER_GROUPS: {
   id: ClientKeyId;
   provider: string;

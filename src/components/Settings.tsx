@@ -145,8 +145,8 @@ export default function Settings({
   );
   const [mobileView, setMobileView] = useState<'list' | 'section'>('list');
 
-  // Settings → Models: which provider groups the picker shows (Auto skips
-  // the ones switched off too).
+  // Settings → Models: which provider groups Auto may use (switched-off
+  // groups are skipped by the candidate queue too).
   const [hiddenGroups, setHiddenGroups] = useState(getHiddenGroups);
 
   const toggleGroup = (provider: string, show: boolean) => {
@@ -406,8 +406,8 @@ export default function Settings({
             <>
               <h2 className="settings-heading">Models</h2>
               <p className="settings-sub">
-                Switch a group off to hide it from the picker — Auto skips it
-                too.
+                Switch a group off and Auto stops using it — the queue only
+                walks the providers you leave on.
               </p>
               {PROVIDER_GROUPS.map((g) => {
                 const shown = !hiddenGroups.includes(g.provider);
@@ -429,7 +429,7 @@ export default function Settings({
                         type="button"
                         role="switch"
                         aria-checked={shown}
-                        aria-label={`Show ${g.label} in the model picker`}
+                        aria-label={`Use ${g.label} in Auto`}
                         onClick={() => toggleGroup(g.provider, !shown)}
                       >
                         <span className="switch-thumb" />
@@ -747,7 +747,7 @@ export default function Settings({
                 <div>
                   <div className="settings-row-label">Ollama Cloud</div>
                   <div className="settings-row-desc">
-                    30 key-backed models in the picker — inference needs an
+                    30 key-backed models in Auto’s queue — inference needs an
                     Ollama plan at ollama.com/plans
                   </div>
                 </div>
@@ -756,8 +756,8 @@ export default function Settings({
                 <div>
                   <div className="settings-row-label">OpenCode</div>
                   <div className="settings-row-desc">
-                    Gateway models (Claude, GPT, Gemini, Grok…) in the picker —
-                    needs balance or opencode.ai/go
+                    Gateway models (Claude, GPT, Gemini, Grok…) in Auto’s
+                    queue — needs balance or opencode.ai/go
                   </div>
                 </div>
               </div>
