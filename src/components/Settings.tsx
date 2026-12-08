@@ -21,12 +21,9 @@ import {
 } from 'lucide-react';
 import { voiceStatusText, type ElVoice } from '../voice';
 import {
-  getClientKeys,
   getHiddenGroups,
   PROVIDER_GROUPS,
-  saveClientKey,
   setGroupHidden,
-  type ClientKeyId,
 } from '../data/models';
 import {
   APP_VERSION,
@@ -139,26 +136,13 @@ export default function Settings({
   );
   const [mobileView, setMobileView] = useState<'list' | 'section'>('list');
 
-  // Settings → Models: which provider groups the picker shows, plus keys the
-  // user types themselves (kept on this device, sent only to our /api proxy
-  // over HTTPS, where they override the server's env key for that provider).
+  // Settings → Models: which provider groups the picker shows (Auto skips
+  // the ones switched off too).
   const [hiddenGroups, setHiddenGroups] = useState(getHiddenGroups);
-  const [savedKeys, setSavedKeys] = useState(getClientKeys);
-  const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({});
 
   const toggleGroup = (provider: string, show: boolean) => {
     setGroupHidden(provider, !show);
     setHiddenGroups(getHiddenGroups());
-  };
-  const persistKey = (id: ClientKeyId) => {
-    saveClientKey(id, keyDrafts[id] ?? '');
-    setKeyDrafts((d) => ({ ...d, [id]: '' }));
-    setSavedKeys(getClientKeys());
-  };
-  const clearKey = (id: ClientKeyId) => {
-    saveClientKey(id, '');
-    setKeyDrafts((d) => ({ ...d, [id]: '' }));
-    setSavedKeys(getClientKeys());
   };
 
   useEffect(() => {
@@ -423,13 +407,10 @@ export default function Settings({
               <h2 className="settings-heading">Models</h2>
               <p className="settings-sub">
                 Switch a group off to hide it from the picker — Auto skips it
-                too. Keys you enter stay on this device and travel only to
-                Plume’s own /api proxy, never to a third party.
+                too.
               </p>
               {PROVIDER_GROUPS.map((g) => {
                 const shown = !hiddenGroups.includes(g.provider);
-                const saved = savedKeys[g.id];
-                const draft = keyDrafts[g.id] ?? '';
                 return (
                   <div key={g.id} className="model-group-block">
                     <div className="settings-row">
@@ -447,49 +428,6 @@ export default function Settings({
                       >
                         <span className="switch-thumb" />
                       </button>
-                    </div>
-                    <div className="settings-row">
-                      <div>
-                        <div className="settings-row-label">API key</div>
-                        <div className="settings-row-desc">
-                          {saved
-                            ? 'Saved on this device'
-                            : 'Optional — uses the server key when empty'}
-                        </div>
-                      </div>
-                      <div className="settings-key-row">
-                        <input
-                          className="settings-input"
-                          type="password"
-                          autoComplete="off"
-                          spellCheck={false}
-                          placeholder={g.placeholder}
-                          value={draft}
-                          onChange={(e) =>
-                            setKeyDrafts((d) => ({
-                              ...d,
-                              [g.id]: e.target.value,
-                            }))
-                          }
-                        />
-                        <button
-                          className="settings-btn"
-                          type="button"
-                          disabled={!draft.trim()}
-                          onClick={() => persistKey(g.id)}
-                        >
-                          Save
-                        </button>
-                        {saved && (
-                          <button
-                            className="settings-btn"
-                            type="button"
-                            onClick={() => clearKey(g.id)}
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </div>
                     </div>
                   </div>
                 );
