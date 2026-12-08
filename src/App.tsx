@@ -5,7 +5,6 @@ import Home from './components/Home';
 import Chat from './components/Chat';
 import Composer from './components/Composer';
 import SearchModal from './components/SearchModal';
-import ModelPicker from './components/ModelPicker';
 import Settings from './components/Settings';
 import { nextId, type Msg } from './data/mock';
 import {
@@ -22,7 +21,6 @@ import {
   loadModels,
   loadNineRouterModels,
   loadOpenCodeModels,
-  type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
 import {
@@ -62,10 +60,7 @@ export default function App() {
   const [thinking, setThinking] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [modelOpen, setModelOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  // null = Auto (picks the default free model at send time)
-  const [model, setModel] = useState<ModelInfo | null>(null);
   const [name, setName] = useState(() => localStorage.getItem('plume-name') ?? 'Guest');
   const [voiceOn, setVoiceOn] = useState(
     () => localStorage.getItem('plume-voice') === 'on',
@@ -159,8 +154,6 @@ export default function App() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages]);
-
-  const modelLabel = model ? model.name : undefined;
 
   const inChat = messages.length > 0;
 
@@ -403,8 +396,8 @@ export default function App() {
           loadNineRouterModels(), // fills the cache the candidate queue reads
           loadOpenCodeModels(),
         ]);
-        // Best-first queue: picked model → Auto default → gateway → free list.
-        const candidates = buildChatCandidates(model, all, free);
+        // Best-first queue: Auto default → gateway → free list.
+        const candidates = buildChatCandidates(null, all, free);
         const key = (c: { target: { provider: string; id: string } }) =>
           `${c.target.provider}/${c.target.id}`;
         // "No limited select": a model that failed in the last minute goes to
@@ -563,7 +556,7 @@ export default function App() {
     const data = {
       app: 'Plume',
       exportedAt: new Date().toISOString(),
-      model: modelLabel ?? DEFAULT_MODEL_INFO.name,
+      model: DEFAULT_MODEL_INFO.name,
       messages: messages.map((m) => ({ role: m.role, text: m.text })),
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -623,23 +616,14 @@ export default function App() {
           <>
             <Chat messages={messages} thinking={thinking} userName={name} />
             <div className="chat-footer">
-              <Composer
-                onSend={send}
-                placeholder="Follow up…"
-                modelLabel={modelLabel}
-                onPickModel={() => setModelOpen(true)}
-              />
+              <Composer onSend={send} placeholder="Follow up…" />
               <div className="disclaimer">
                 Plume can make mistakes. Check important information.
               </div>
             </div>
           </>
         ) : (
-          <Home
-            onSend={send}
-            modelLabel={modelLabel}
-            onPickModel={() => setModelOpen(true)}
-          />
+          <Home onSend={send} />
         )}
       </div>
 
@@ -658,11 +642,6 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         theme={theme}
         setTheme={setTheme}
-        defaultModel={modelLabel ?? 'Auto'}
-        onPickModel={() => {
-          setSettingsOpen(false);
-          setModelOpen(true);
-        }}
         onNewChat={newChat}
         name={name}
         setName={setName}
@@ -683,14 +662,6 @@ export default function App() {
         onVoiceCreated={onVoiceCreated}
         voiceWarn={voiceWarn}
       />
-      {modelOpen && (
-        <ModelPicker
-          open={modelOpen}
-          onClose={() => setModelOpen(false)}
-          selected={model ? `${model.provider}/${model.id}` : null}
-          onSelect={setModel}
-        />
-      )}
       {updateToast && (
         <div className="update-toast" role="status">
           <span>{updateToast.text}</span>

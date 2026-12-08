@@ -3,8 +3,6 @@ import Composer from './Composer';
 
 type Props = {
   onSend: (text: string) => void;
-  modelLabel?: string;
-  onPickModel?: () => void;
 };
 
 function greeting() {
@@ -15,7 +13,7 @@ function greeting() {
   return 'Good evening';
 }
 
-export default function Home({ onSend, modelLabel, onPickModel }: Props) {
+export default function Home({ onSend }: Props) {
   return (
     <div className="home">
       <div className="home-inner">
@@ -28,7 +26,7 @@ export default function Home({ onSend, modelLabel, onPickModel }: Props) {
         </div>
 
         <div className="home-composer">
-          <Composer onSend={onSend} autoFocus modelLabel={modelLabel} onPickModel={onPickModel} />
+          <Composer onSend={onSend} autoFocus />
           <div className="disclaimer">
             Plume can make mistakes. Check important information.
           </div>

@@ -1,31 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowUp,
-  ChevronDown,
-  Cpu,
-  Mic,
-  Paperclip,
-  Sparkles,
-  Square,
-} from 'lucide-react';
+import { ArrowUp, Mic, Paperclip, Sparkles, Square } from 'lucide-react';
 
 type Props = {
   onSend: (text: string) => void;
   placeholder?: string;
   autoFocus?: boolean;
-  modelLabel?: string;
-  onPickModel?: () => void;
 };
 
 type MicState = 'idle' | 'recording' | 'transcribing';
 
-export default function Composer({
-  onSend,
-  placeholder,
-  autoFocus,
-  modelLabel,
-  onPickModel,
-}: Props) {
+export default function Composer({ onSend, placeholder, autoFocus }: Props) {
   const [value, setValue] = useState('');
   const [mic, setMic] = useState<MicState>('idle');
   const [micError, setMicError] = useState('');
@@ -160,20 +144,10 @@ export default function Composer({
         >
           {mic === 'recording' ? <Square /> : <Mic />}
         </button>
-        <button
-          className="model-chip"
-          type="button"
-          title={modelLabel ? 'Choose model' : 'Choose model — Auto'}
-          onClick={onPickModel}
-        >
-          {modelLabel ? (
-            <Cpu style={{ width: 13, height: 13 }} />
-          ) : (
-            <Sparkles style={{ width: 13, height: 13 }} />
-          )}
-          {modelLabel ?? 'Auto'}
-          <ChevronDown />
-        </button>
+        <div className="model-chip" title="Auto — picks the best free model">
+          <Sparkles style={{ width: 13, height: 13 }} />
+          Auto
+        </div>
         <div className="composer-right">
           <button
             className="send-btn"

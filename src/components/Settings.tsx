@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  Cloud,
   Cpu,
   Database,
   Download,
@@ -12,12 +13,16 @@ import {
   Moon,
   Palette,
   Play,
+  Router,
+  Shuffle,
   SlidersHorizontal,
   Sun,
+  Terminal,
   Trash2,
   User,
   Volume2,
   Wand2,
+  type LucideIcon,
 } from 'lucide-react';
 import { voiceStatusText, type ElVoice } from '../voice';
 import {
@@ -39,8 +44,6 @@ type Props = {
   onClose: () => void;
   theme: Theme;
   setTheme: (t: Theme) => void;
-  defaultModel: string;
-  onPickModel: () => void;
   onNewChat: () => void;
   name: string;
   setName: (n: string) => void;
@@ -75,6 +78,14 @@ const SECTIONS = [
 
 type SectionId = (typeof SECTIONS)[number]['id'];
 
+/** Icons for the Settings → Models provider rows. */
+const GROUP_ICONS: Record<string, LucideIcon> = {
+  '9router': Router,
+  opencode: Terminal,
+  'ollama-cloud': Cloud,
+  openrouter: Shuffle,
+};
+
 /** Nested groups, Claude-style: a heading with its sections beneath it. */
 const GROUPS = (['Account', 'Preferences', 'App'] as const).map((label) => ({
   label,
@@ -86,8 +97,6 @@ export default function Settings({
   onClose,
   theme,
   setTheme,
-  defaultModel,
-  onPickModel,
   onNewChat,
   name,
   setName,
@@ -369,15 +378,6 @@ export default function Settings({
               <p className="settings-sub">Chat and app preferences.</p>
               <div className="settings-row">
                 <div>
-                  <div className="settings-row-label">Default model</div>
-                  <div className="settings-row-desc">Used for new conversations</div>
-                </div>
-                <button className="settings-btn" type="button" onClick={onPickModel}>
-                  {defaultModel}
-                </button>
-              </div>
-              <div className="settings-row">
-                <div>
                   <div className="settings-row-label">Search</div>
                   <div className="settings-row-desc">Open search from anywhere</div>
                 </div>
@@ -411,12 +411,18 @@ export default function Settings({
               </p>
               {PROVIDER_GROUPS.map((g) => {
                 const shown = !hiddenGroups.includes(g.provider);
+                const Icon = GROUP_ICONS[g.provider] ?? Cpu;
                 return (
                   <div key={g.id} className="model-group-block">
                     <div className="settings-row">
-                      <div>
-                        <div className="settings-row-label">{g.label}</div>
-                        <div className="settings-row-desc">{g.desc}</div>
+                      <div className="settings-row-main">
+                        <span className="settings-row-icon" aria-hidden="true">
+                          <Icon size={15} />
+                        </span>
+                        <div>
+                          <div className="settings-row-label">{g.label}</div>
+                          <div className="settings-row-desc">{g.desc}</div>
+                        </div>
                       </div>
                       <button
                         className={`switch${shown ? ' on' : ''}`}
