@@ -1348,12 +1348,13 @@ textarea {
   background: var(--bg-tertiary);
   color: var(--text-secondary);
 }
-/* Unleashed badge — every provider group is permanently in Auto's queue. */
+/* Per-group toggle in Settings → Models (green = in Auto's queue). */
 .group-on {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   flex: none;
+  font-family: inherit;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.03em;
@@ -1362,6 +1363,24 @@ textarea {
   border: 1px solid rgba(47, 158, 95, 0.32);
   border-radius: 999px;
   padding: 3px 9px;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.group-on:hover {
+  background: rgba(47, 158, 95, 0.2);
+}
+.group-on.off {
+  color: var(--text-tertiary);
+  background: var(--bg-tertiary);
+  border-color: var(--border);
+}
+.group-on.off:hover {
+  color: var(--text-secondary);
+  border-color: var(--text-tertiary);
+}
+.group-on.off .group-on-dot {
+  background: var(--text-tertiary);
+  box-shadow: none;
 }
 .group-on-dot {
   width: 6px;

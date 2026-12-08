@@ -166,7 +166,7 @@ export function friendlyError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   if (/aborted/i.test(raw)) return '';
   if (/all model groups are hidden/i.test(raw))
-    return '⚠ No models available — check your connection and try again.';
+    return '⚠ Every model group is off — open Settings → Models and switch one back on.';
   if (/balance is empty|add balance|OpenCode Go|FreeUsageLimit/i.test(raw))
     return '⚠ OpenCode needs billing — add balance or subscribe at opencode.ai/go, then try again.';
   if (/^\s*402\b|payment required|add credits|add usage credits/i.test(raw))
