@@ -1393,6 +1393,27 @@ textarea {
   border-color: rgba(255, 138, 128, 0.6);
   color: #ff8a80;
 }
+.model-group-block {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2px 14px;
+  margin-bottom: 10px;
+  background: var(--bg-secondary);
+}
+.model-group-block .settings-row + .settings-row {
+  border-top: 1px solid var(--border);
+}
+.settings-key-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.settings-key-row .settings-input {
+  width: 180px;
+  max-width: 42vw;
+}
 .settings-input {
   border: 1px solid var(--border);
   background: var(--bg-tertiary);

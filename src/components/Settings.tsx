@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Check,
+  Cpu,
   Database,
   Download,
   Info,
@@ -19,6 +20,14 @@ import {
   Wand2,
 } from 'lucide-react';
 import { voiceStatusText, type ElVoice } from '../voice';
+import {
+  getClientKeys,
+  getHiddenGroups,
+  PROVIDER_GROUPS,
+  saveClientKey,
+  setGroupHidden,
+  type ClientKeyId,
+} from '../data/models';
 import {
   APP_VERSION,
   beginUpdate,
@@ -60,6 +69,7 @@ const SECTIONS = [
   { id: 'profile', label: 'Profile', icon: User, group: 'Account' },
   { id: 'appearance', label: 'Appearance', icon: Palette, group: 'Preferences' },
   { id: 'general', label: 'General', icon: SlidersHorizontal, group: 'Preferences' },
+  { id: 'models', label: 'Models', icon: Cpu, group: 'Preferences' },
   { id: 'voice', label: 'Voice', icon: Mic, group: 'Preferences' },
   { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard, group: 'App' },
   { id: 'data', label: 'Data', icon: Database, group: 'App' },
@@ -128,6 +138,28 @@ export default function Settings({
     () => window.matchMedia('(max-width: 480px)').matches,
   );
   const [mobileView, setMobileView] = useState<'list' | 'section'>('list');
+
+  // Settings → Models: which provider groups the picker shows, plus keys the
+  // user types themselves (kept on this device, sent only to our /api proxy
+  // over HTTPS, where they override the server's env key for that provider).
+  const [hiddenGroups, setHiddenGroups] = useState(getHiddenGroups);
+  const [savedKeys, setSavedKeys] = useState(getClientKeys);
+  const [keyDrafts, setKeyDrafts] = useState<Record<string, string>>({});
+
+  const toggleGroup = (provider: string, show: boolean) => {
+    setGroupHidden(provider, !show);
+    setHiddenGroups(getHiddenGroups());
+  };
+  const persistKey = (id: ClientKeyId) => {
+    saveClientKey(id, keyDrafts[id] ?? '');
+    setKeyDrafts((d) => ({ ...d, [id]: '' }));
+    setSavedKeys(getClientKeys());
+  };
+  const clearKey = (id: ClientKeyId) => {
+    saveClientKey(id, '');
+    setKeyDrafts((d) => ({ ...d, [id]: '' }));
+    setSavedKeys(getClientKeys());
+  };
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 480px)');
@@ -383,6 +415,85 @@ export default function Settings({
                   Start new chat
                 </button>
               </div>
+            </>
+          )}
+
+          {section === 'models' && (
+            <>
+              <h2 className="settings-heading">Models</h2>
+              <p className="settings-sub">
+                Switch a group off to hide it from the picker — Auto skips it
+                too. Keys you enter stay on this device and travel only to
+                Plume’s own /api proxy, never to a third party.
+              </p>
+              {PROVIDER_GROUPS.map((g) => {
+                const shown = !hiddenGroups.includes(g.provider);
+                const saved = savedKeys[g.id];
+                const draft = keyDrafts[g.id] ?? '';
+                return (
+                  <div key={g.id} className="model-group-block">
+                    <div className="settings-row">
+                      <div>
+                        <div className="settings-row-label">{g.label}</div>
+                        <div className="settings-row-desc">{g.desc}</div>
+                      </div>
+                      <button
+                        className={`switch${shown ? ' on' : ''}`}
+                        type="button"
+                        role="switch"
+                        aria-checked={shown}
+                        aria-label={`Show ${g.label} in the model picker`}
+                        onClick={() => toggleGroup(g.provider, !shown)}
+                      >
+                        <span className="switch-thumb" />
+                      </button>
+                    </div>
+                    <div className="settings-row">
+                      <div>
+                        <div className="settings-row-label">API key</div>
+                        <div className="settings-row-desc">
+                          {saved
+                            ? 'Saved on this device'
+                            : 'Optional — uses the server key when empty'}
+                        </div>
+                      </div>
+                      <div className="settings-key-row">
+                        <input
+                          className="settings-input"
+                          type="password"
+                          autoComplete="off"
+                          spellCheck={false}
+                          placeholder={g.placeholder}
+                          value={draft}
+                          onChange={(e) =>
+                            setKeyDrafts((d) => ({
+                              ...d,
+                              [g.id]: e.target.value,
+                            }))
+                          }
+                        />
+                        <button
+                          className="settings-btn"
+                          type="button"
+                          disabled={!draft.trim()}
+                          onClick={() => persistKey(g.id)}
+                        >
+                          Save
+                        </button>
+                        {saved && (
+                          <button
+                            className="settings-btn"
+                            type="button"
+                            onClick={() => clearKey(g.id)}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </>
           )}
 

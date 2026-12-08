@@ -1,5 +1,7 @@
 // Streaming chat client — talks to the Vite dev proxy at /api/chat.
 
+import { getClientKeys } from './data/models';
+
 export type ChatRole = 'user' | 'assistant' | 'system';
 
 export interface ChatTurn {
@@ -21,11 +23,18 @@ interface StreamOpts {
  * Throws Error(message) on HTTP errors (message starts with the status code).
  */
 export async function streamChat(opts: StreamOpts): Promise<void> {
+  // Keys the user typed in Settings → Models ride along (their own key, over
+  // HTTPS to our proxy) and override the server's env key for that provider.
+  const own = getClientKeys();
+  const hasOwn = Object.keys(own).length > 0;
   let res: Response;
   try {
     res = await fetch('/api/chat', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(hasOwn ? { 'x-plume-keys': JSON.stringify(own) } : {}),
+      },
       body: JSON.stringify({
         model: opts.model,
         provider: opts.provider ?? 'openrouter',
@@ -141,6 +150,8 @@ export function isFailoverError(err: unknown): boolean {
 export function friendlyError(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
   if (/aborted/i.test(raw)) return '';
+  if (/all model groups are hidden/i.test(raw))
+    return '⚠ Every model group is hidden — open Settings → Models and switch one back on.';
   if (/balance is empty|add balance|OpenCode Go|FreeUsageLimit/i.test(raw))
     return '⚠ OpenCode needs billing — add balance or subscribe at opencode.ai/go, then try again.';
   if (/^\s*402\b|payment required|add credits|add usage credits/i.test(raw))

@@ -3,6 +3,7 @@ import { Check, Search, Sparkles, X } from 'lucide-react';
 import {
   formatContext,
   freeToModelInfo,
+  getHiddenGroups,
   isFreeModel,
   loadFreeModels,
   loadModels,
@@ -65,25 +66,30 @@ export default function ModelPicker({ open, onClose, selected, onSelect }: Props
   }, [open, onClose]);
 
   const source = useMemo(() => {
+    // Groups the user switched off in Settings → Models disappear from the
+    // list entirely (Auto skips them too, via buildChatCandidates).
+    const hidden = new Set(getHiddenGroups());
+    const nine = hidden.has('9router') ? [] : nineModels;
+    const oc = hidden.has('opencode') ? [] : opencodeModels;
+    const ollama = models.filter(
+      (m) => m.provider === 'ollama-cloud' && !hidden.has('ollama-cloud'),
+    );
     // 9Router + OpenCode + Ollama Cloud ride along with the free list (all
     // key-backed); the gateway leads because it has the widest range.
-    const ollama = models.filter((m) => m.provider === 'ollama-cloud');
     if (freeOnly) {
-      if (freeModels.length > 0)
-        return [
-          ...nineModels,
-          ...opencodeModels,
-          ...ollama,
-          ...freeModels.map(freeToModelInfo),
-        ];
+      const free = hidden.has('openrouter') ? [] : freeModels;
+      if (free.length > 0)
+        return [...nine, ...oc, ...ollama, ...free.map(freeToModelInfo)];
       return [
-        ...nineModels,
-        ...opencodeModels,
+        ...nine,
+        ...oc,
         ...ollama,
-        ...models.filter(isFreeModel),
+        ...models.filter(
+          (m) => isFreeModel(m) && !hidden.has('openrouter'),
+        ),
       ]; // fallback if free-list fetch failed
     }
-    return [...nineModels, ...opencodeModels, ...models];
+    return [...nine, ...oc, ...models];
   }, [freeOnly, freeModels, models, opencodeModels, nineModels]);
 
   const filtered = useMemo(() => {

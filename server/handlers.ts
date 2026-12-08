@@ -22,6 +22,27 @@ export type ChatKeys = {
   nineRouter?: string;
   nineRouterUrl?: string;
 };
+
+/** Keys the user typed in Settings → Models, sent by their own browser. */
+function clientKeys(req: IncomingMessage): Record<string, string> {
+  const raw = req.headers['x-plume-keys'];
+  if (typeof raw !== 'string' || !raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(parsed))
+      if (typeof v === 'string' && v.trim()) out[k] = v.trim();
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Single-key variant used by the model-list endpoints. */
+function clientKey(req: IncomingMessage): string {
+  const raw = req.headers['x-plume-key'];
+  return typeof raw === 'string' ? raw.trim() : '';
+}
 const ELEVENLABS_STT_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
 const EL_BASE = 'https://api.elevenlabs.io/v1';
 
@@ -150,6 +171,18 @@ export async function handleChat(
               label: 'NINE_ROUTER',
             }
           : { url: OPENROUTER_URL, key: keys.openrouter, label: 'OPENROUTER' };
+  // A key the user typed in Settings → Models overrides the server's env key
+  // for this provider (it arrives from their own browser, over HTTPS).
+  const ownKey = clientKeys(req)[
+    provider === 'ollama'
+      ? 'ollama'
+      : provider === 'opencode'
+        ? 'opencode'
+        : provider === '9router'
+          ? 'nineRouter'
+          : 'openrouter'
+  ];
+  if (ownKey) target.key = ownKey;
   if (!target.key) {
     json(res, 500, {
       error: `500: ${target.label}_API_KEY missing in .env`,
@@ -239,7 +272,10 @@ export async function handleNineRouterModels(
   nineKey = '',
   nineUrl = '',
 ): Promise<void> {
-  if (!nineKey) {
+  // A key typed in Settings → Models overrides the server's env key, so the
+  // group can also show up on a deployment without NINE_ROUTER_API_KEY.
+  const key = clientKey(req) || nineKey;
+  if (!key) {
     json(res, 200, { ready: false, reason: 'no_key', models: [] });
     return;
   }
@@ -247,7 +283,7 @@ export async function handleNineRouterModels(
   const { ctrl, done } = guard(req, res);
   try {
     const upstream = await fetch(`${base}/v1/models`, {
-      headers: { Authorization: `Bearer ${nineKey}` },
+      headers: { Authorization: `Bearer ${key}` },
       signal: ctrl.signal,
     });
     const text = await upstream.text().catch(() => '');
@@ -312,7 +348,8 @@ export async function handleOpenCodeModels(
   res: ServerResponse,
   opencodeKey: string,
 ): Promise<void> {
-  if (!opencodeKey) {
+  const key = clientKey(req) || opencodeKey;
+  if (!key) {
     json(res, 200, { ready: false, reason: 'no_key', models: [] });
     return;
   }
@@ -324,7 +361,7 @@ export async function handleOpenCodeModels(
   const { ctrl, done } = guard(req, res);
   try {
     const upstream = await fetch(OPENCODE_MODELS_URL, {
-      headers: { Authorization: `Bearer ${opencodeKey}` },
+      headers: { Authorization: `Bearer ${key}` },
       signal: ctrl.signal,
     });
     const text = await upstream.text().catch(() => '');

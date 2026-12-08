@@ -424,6 +424,10 @@ export default function App() {
           return true;
         });
         const queue = diverse.slice(0, 5);
+        if (queue.length === 0) {
+          // Everything is switched off in Settings → Models.
+          throw new Error('0: all model groups are hidden');
+        }
 
         let lastErr: unknown = null;
         let used: (typeof queue)[number] | null = null;

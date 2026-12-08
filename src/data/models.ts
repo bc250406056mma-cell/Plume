@@ -208,7 +208,9 @@ export async function loadOpenCodeModels(): Promise<ModelInfo[]> {
 
   opencodeInflight = (async () => {
     try {
-      const res = await fetch('/api/opencode-models');
+      const res = await fetch('/api/opencode-models', {
+        headers: clientKeyHeader('opencode'),
+      });
       if (!res.ok) return [];
       const payload = (await res.json()) as OpenCodeModelsResponse;
       if (!payload.ready || !Array.isArray(payload.models)) return [];
@@ -273,7 +275,9 @@ export async function loadNineRouterModels(): Promise<ModelInfo[]> {
 
   nineRouterInflight = (async () => {
     try {
-      const res = await fetch('/api/nine-router-models');
+      const res = await fetch('/api/nine-router-models', {
+        headers: clientKeyHeader('nineRouter'),
+      });
       if (!res.ok) return [];
       const payload = (await res.json()) as NineRouterModelsResponse;
       if (!payload.ready || !Array.isArray(payload.models)) return [];
@@ -357,14 +361,19 @@ export function buildChatCandidates(
 ): ChatCandidate[] {
   const out: ChatCandidate[] = [];
   const seen = new Set<string>();
-  const add = (target: ChatTarget, label: string) => {
+  // Groups the user switched off in Settings → Models drop out of the queue
+  // too — a hidden provider shouldn't answer Auto. An explicit pick wins.
+  const hidden = new Set(getHiddenGroups());
+  const add = (target: ChatTarget, label: string, force = false) => {
     const key = `${target.provider}/${target.id}`;
     if (seen.has(key)) return;
+    if (!force && hidden.has(target.provider === 'ollama' ? 'ollama-cloud' : target.provider))
+      return;
     seen.add(key);
     out.push({ target, label });
   };
 
-  if (picked) add(resolveModelTarget(picked, all), picked.name);
+  if (picked) add(resolveModelTarget(picked, all), picked.name, true);
   // The local 9Router gateway leads the fallbacks: it costs nothing, and its
   // verified-free ids go first because the gateway's own catalog lags behind
   // what its router actually serves.
@@ -388,6 +397,126 @@ export function buildChatCandidates(
   add({ provider: 'openrouter', id: DEFAULT_FREE_MODEL }, DEFAULT_MODEL_INFO.name);
   for (const f of free) add({ provider: 'openrouter', id: f.id }, f.name);
   return out;
+}
+
+// --- Settings → Models: user-typed keys + visible provider groups ----------
+
+const CLIENT_KEYS_STORE = 'plume-provider-keys';
+const HIDDEN_GROUPS_STORE = 'plume-hidden-groups';
+
+export type ClientKeyId = 'openrouter' | 'ollama' | 'opencode' | 'nineRouter';
+
+/** The ModelInfo.provider value each client key feeds. */
+export const CLIENT_KEY_PROVIDERS: Record<ClientKeyId, string> = {
+  openrouter: 'openrouter',
+  ollama: 'ollama-cloud',
+  opencode: 'opencode',
+  nineRouter: '9router',
+};
+
+/** Groups shown in Settings → Models (picker visibility + API key). */
+export const PROVIDER_GROUPS: {
+  id: ClientKeyId;
+  provider: string;
+  label: string;
+  desc: string;
+  placeholder: string;
+}[] = [
+  {
+    id: 'nineRouter',
+    provider: '9router',
+    label: '9Router',
+    desc: 'Local gateway over tunnel — 970 models, free',
+    placeholder: 'sk-… (gateway key)',
+  },
+  {
+    id: 'opencode',
+    provider: 'opencode',
+    label: 'OpenCode',
+    desc: '84 chat models on your key',
+    placeholder: 'oc_sk_…',
+  },
+  {
+    id: 'ollama',
+    provider: 'ollama-cloud',
+    label: 'Ollama Cloud',
+    desc: '30 models — needs an Ollama plan',
+    placeholder: 'ollama_…',
+  },
+  {
+    id: 'openrouter',
+    provider: 'openrouter',
+    label: 'OpenRouter',
+    desc: 'Free list — 50 requests / day',
+    placeholder: 'sk-or-v1-…',
+  },
+];
+
+/**
+ * Keys the user typed in Settings (their own, stored on this device) and sent
+ * to our /api proxy over HTTPS — they override the server's env key for that
+ * provider. Server-side keys are never exposed to the browser.
+ */
+export function getClientKeys(): Partial<Record<ClientKeyId, string>> {
+  try {
+    const raw = localStorage.getItem(CLIENT_KEYS_STORE);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    const out: Partial<Record<ClientKeyId, string>> = {};
+    for (const g of PROVIDER_GROUPS) {
+      const v = parsed[g.id];
+      if (typeof v === 'string' && v.trim()) out[g.id] = v.trim();
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function saveClientKey(id: ClientKeyId, value: string): void {
+  try {
+    const raw = localStorage.getItem(CLIENT_KEYS_STORE);
+    const all = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    const v = value.trim();
+    if (v) all[id] = v;
+    else delete all[id];
+    localStorage.setItem(CLIENT_KEYS_STORE, JSON.stringify(all));
+  } catch {
+    /* storage unavailable (private mode) — key just won't persist */
+  }
+}
+
+/** Groups the user switched off in Settings → Models. */
+export function getHiddenGroups(): string[] {
+  try {
+    const raw = localStorage.getItem(HIDDEN_GROUPS_STORE);
+    const arr = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(arr)
+      ? arr.filter((x): x is string => typeof x === 'string')
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function isGroupHidden(provider: string): boolean {
+  return getHiddenGroups().includes(provider);
+}
+
+export function setGroupHidden(provider: string, hidden: boolean): void {
+  const cur = new Set(getHiddenGroups());
+  if (hidden) cur.add(provider);
+  else cur.delete(provider);
+  try {
+    localStorage.setItem(HIDDEN_GROUPS_STORE, JSON.stringify([...cur]));
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Per-request header carrying this provider's user-typed key (or '').. */
+export function clientKeyHeader(id: ClientKeyId): Record<string, string> {
+  const k = getClientKeys()[id];
+  return k ? { 'x-plume-key': k } : {};
 }
 
 export function formatContext(n?: number): string {
