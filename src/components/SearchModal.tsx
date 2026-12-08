@@ -59,7 +59,7 @@ export default function SearchModal({ history, onClose, onOpen }: Props) {
                 onClick={() => onOpen(c.id)}
               >
                 <MessageSquare />
-                {c.title}
+                <span className="search-item-title">{c.title}</span>
               </button>
             ))}
           </div>

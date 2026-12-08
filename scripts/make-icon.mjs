@@ -1,5 +1,5 @@
 // One-off: renders public/logo.svg into a 1024x1024 app icon (assets/icon.png)
-// with Plume's cream background and the feather centered inside Android's
+// with Plume's purple background and the white feather centered inside
 // adaptive-icon safe zone. Run: node scripts/make-icon.mjs
 import sharp from 'sharp';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -16,7 +16,7 @@ const offset = Math.round((SIZE - inner) / 2);
 const b64 = Buffer.from(svg).toString('base64');
 const layered = Buffer.from(
   `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}">
-     <rect width="${SIZE}" height="${SIZE}" fill="#faf9f6"/>
+     <rect width="${SIZE}" height="${SIZE}" fill="#5300b7"/>
      <image x="${offset}" y="${offset}" width="${inner}" height="${inner}"
             href="data:image/svg+xml;base64,${b64}"/>
    </svg>`,

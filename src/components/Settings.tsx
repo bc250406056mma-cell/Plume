@@ -1,31 +1,43 @@
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
-  Check,
+  Brain,
   Cloud,
   Cpu,
-  Database,
   Download,
+  FileText,
+  Github,
   Info,
   Keyboard,
   Loader2,
   Mic,
   Moon,
-  Palette,
-  Play,
+  Plus,
+  Puzzle,
   Router,
+  Shield,
   Shuffle,
   SlidersHorizontal,
-  Sun,
+  Sparkles,
   Terminal,
   Trash2,
   User,
   Volume2,
   Wand2,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import { voiceStatusText, type ElVoice } from '../voice';
 import { getHiddenGroups, PROVIDER_GROUPS, setGroupHidden } from '../data/models';
+import {
+  loadInstructions,
+  loadLanguage,
+  loadMemories,
+  loadStyle,
+  memoriesOn,
+  referenceHistoryOn,
+  type ResponseStyle,
+} from '../personalize';
 import {
   APP_VERSION,
   beginUpdate,
@@ -33,7 +45,7 @@ import {
   isNewer,
 } from '../version';
 
-type Theme = 'light' | 'dark';
+type Theme = 'light' | 'dark' | 'system';
 
 type Props = {
   open: boolean;
@@ -41,6 +53,7 @@ type Props = {
   theme: Theme;
   setTheme: (t: Theme) => void;
   onNewChat: () => void;
+  onClearHistory: () => void;
   name: string;
   setName: (n: string) => void;
   onExport: () => void;
@@ -62,13 +75,15 @@ type Props = {
 };
 
 const SECTIONS = [
-  { id: 'profile', label: 'Profile', icon: User, group: 'Account' },
-  { id: 'appearance', label: 'Appearance', icon: Palette, group: 'Preferences' },
+  { id: 'account', label: 'Account', icon: User, group: 'Account' },
   { id: 'general', label: 'General', icon: SlidersHorizontal, group: 'Preferences' },
   { id: 'models', label: 'Models', icon: Cpu, group: 'Preferences' },
-  { id: 'voice', label: 'Voice', icon: Mic, group: 'Preferences' },
+  { id: 'voice', label: 'Voice & audio', icon: Mic, group: 'Preferences' },
+  { id: 'personalization', label: 'Personalization', icon: Sparkles, group: 'Preferences' },
+  { id: 'memory', label: 'Memory', icon: Brain, group: 'Preferences' },
+  { id: 'apps', label: 'Connected apps', icon: Puzzle, group: 'Preferences' },
+  { id: 'privacy', label: 'Data & privacy', icon: Shield, group: 'App' },
   { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard, group: 'App' },
-  { id: 'data', label: 'Data', icon: Database, group: 'App' },
   { id: 'about', label: 'About', icon: Info, group: 'App' },
 ] as const;
 
@@ -88,12 +103,53 @@ const GROUPS = (['Account', 'Preferences', 'App'] as const).map((label) => ({
   items: SECTIONS.filter((s) => s.group === label),
 }));
 
+/** Settings → Personalization: how long replies should be. */
+const RESPONSE_STYLES: { id: ResponseStyle; label: string }[] = [
+  { id: 'balanced', label: 'Balanced' },
+  { id: 'concise', label: 'Concise' },
+  { id: 'detailed', label: 'Detailed' },
+];
+
+/** Settings → Connected apps. */
+const CONNECTED_APPS: {
+  id: string;
+  label: string;
+  desc: string;
+  icon: LucideIcon;
+}[] = [
+  {
+    id: 'drive',
+    label: 'Google Drive',
+    desc: 'Search and summarize Docs, Sheets and Slides.',
+    icon: Cloud,
+  },
+  {
+    id: 'slack',
+    label: 'Slack',
+    desc: 'Draft messages and recap channel threads.',
+    icon: Puzzle,
+  },
+  {
+    id: 'notion',
+    label: 'Notion',
+    desc: 'Pull notes and pages into your answers.',
+    icon: FileText,
+  },
+  {
+    id: 'github',
+    label: 'GitHub',
+    desc: 'Read issues and reviews from your repos.',
+    icon: Github,
+  },
+];
+
 export default function Settings({
   open,
   onClose,
   theme,
   setTheme,
   onNewChat,
+  onClearHistory,
   name,
   setName,
   onExport,
@@ -113,7 +169,7 @@ export default function Settings({
   onVoiceCreated,
   voiceWarn,
 }: Props) {
-  const [section, setSection] = useState<SectionId>('appearance');
+  const [section, setSection] = useState<SectionId>('general');
   const [designing, setDesigning] = useState(false);
   const [designMsg, setDesignMsg] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<
@@ -148,6 +204,83 @@ export default function Settings({
   const toggleGroup = (provider: string, show: boolean) => {
     setGroupHidden(provider, !show);
     setHiddenGroups(getHiddenGroups());
+  };
+
+  // ---- Personalization / Memory / General / Privacy --------------------
+  // Each setter writes straight to localStorage; src/personalize.ts reads it
+  // back when the next message is sent, so edits apply immediately.
+  const store = (key: string, value: string) => {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      /* storage unavailable — the setting just won't persist */
+    }
+  };
+
+  const [instructions, setInstructions] = useState(() => loadInstructions());
+  const [style, setStyle] = useState<ResponseStyle>(() => loadStyle());
+  const [memoryOn, setMemoryOn] = useState(() => memoriesOn());
+  const [reference, setReference] = useState(() => referenceHistoryOn());
+  const [memories, setMemories] = useState<string[]>(() => loadMemories());
+  const [draftMemory, setDraftMemory] = useState('');
+
+  const [lang, setLang] = useState(() => loadLanguage());
+  const [enterSends, setEnterSends] = useState(
+    () => localStorage.getItem('plume-enter-sends') !== 'off',
+  );
+  const [training, setTraining] = useState(
+    () => localStorage.getItem('plume-training') === 'on',
+  );
+
+  const APP_DEFAULTS: Record<string, boolean> = {
+    drive: true,
+    slack: false,
+    notion: false,
+    github: false,
+  };
+  const [connected, setConnected] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem('plume-apps');
+      const saved = raw ? (JSON.parse(raw) as Record<string, boolean>) : {};
+      return { ...APP_DEFAULTS, ...saved };
+    } catch {
+      return { ...APP_DEFAULTS };
+    }
+  });
+  const setApp = (id: string, on: boolean) => {
+    const next = { ...connected, [id]: on };
+    setConnected(next);
+    store('plume-apps', JSON.stringify(next));
+  };
+
+  const addMemory = () => {
+    const text = draftMemory.trim();
+    if (!text) return;
+    const next = [...memories, text];
+    setMemories(next);
+    setDraftMemory('');
+    store('plume-memories', JSON.stringify(next));
+  };
+  const removeMemory = (index: number) => {
+    const next = memories.filter((_, i) => i !== index);
+    setMemories(next);
+    store('plume-memories', JSON.stringify(next));
+  };
+
+  /** Account → wipe every Plume key on this device and start over. */
+  const resetDevice = () => {
+    const ok = window.confirm(
+      'Reset Plume on this device?\n\nThis clears every chat, memory and setting stored in this browser. It cannot be undone.',
+    );
+    if (!ok) return;
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith('plume-'))
+        .forEach((k) => localStorage.removeItem(k));
+    } catch {
+      /* storage unavailable — nothing to clear */
+    }
+    window.location.reload();
   };
 
   useEffect(() => {
@@ -299,71 +432,69 @@ export default function Settings({
         </nav>
 
         <div className="settings-content">
-          {section === 'profile' && (
+          {section === 'account' && (
             <>
-              <h2 className="settings-heading">Profile</h2>
-              <p className="settings-sub">Your account on this device.</p>
-              <div className="settings-profile">
-                <span className="settings-avatar">
-                  {name.trim().charAt(0).toUpperCase() || 'G'}
-                </span>
-                <div>
-                  <div className="settings-profile-name">{name || 'Guest'}</div>
-                  <div className="settings-profile-plan">Free plan</div>
-                </div>
-              </div>
-              <div className="settings-row">
-                <div>
-                  <div className="settings-row-label">Display name</div>
-                  <div className="settings-row-desc">Shown in the sidebar and chat</div>
-                </div>
-                <input
-                  className="settings-input"
-                  type="text"
-                  value={name}
-                  maxLength={40}
-                  placeholder="Guest"
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </div>
-              <div className="settings-row">
-                <div className="settings-row-label">Email</div>
-                <div className="settings-row-value">Not signed in</div>
-              </div>
-              <div className="settings-row">
-                <div className="settings-row-label">Plan</div>
-                <div className="settings-row-value">Free · 50 model requests / day</div>
-              </div>
-            </>
-          )}
-
-          {section === 'appearance' && (
-            <>
-              <h2 className="settings-heading">Appearance</h2>
-              <p className="settings-sub">Choose how Plume looks on this device.</p>
-              <div className="theme-cards">
-                {(['light', 'dark'] as Theme[]).map((t) => (
-                  <button
-                    key={t}
-                    className={`theme-card${theme === t ? ' selected' : ''}`}
-                    type="button"
-                    onClick={() => setTheme(t)}
-                  >
-                    <div className={`theme-preview tp-${t}`}>
-                      <div className="tp-side" />
-                      <div className="tp-main">
-                        <span className="tp-bar w60" />
-                        <span className="tp-bar w90" />
-                        <span className="tp-bar w75" />
-                      </div>
+              <h2 className="settings-heading">Account</h2>
+              <p className="settings-sub">Your Plume profile on this device.</p>
+              <div className="settings-card">
+                <div className="settings-profile">
+                  <span className="settings-avatar">
+                    {name.trim().charAt(0).toUpperCase() || 'G'}
+                  </span>
+                  <div>
+                    <div className="settings-profile-name">
+                      {name || 'Guest'}{' '}
+                      <span className="pill-ok">Free plan</span>
                     </div>
-                    <span className="theme-card-label">
-                      {t === 'light' ? <Sun /> : <Moon />}
-                      {t === 'light' ? 'Light' : 'Dark'}
-                      {theme === t && <Check className="theme-card-check" />}
-                    </span>
-                  </button>
-                ))}
+                    <div className="settings-profile-plan">
+                      Not signed in · chats stay in this browser
+                    </div>
+                  </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <div className="settings-row-label">Display name</div>
+                    <div className="settings-row-desc">
+                      Shown in the sidebar and chat
+                    </div>
+                  </div>
+                  <input
+                    className="settings-input"
+                    type="text"
+                    value={name}
+                    maxLength={40}
+                    placeholder="Guest"
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </div>
+                <div className="settings-row">
+                  <div className="settings-row-label">Plan</div>
+                  <div className="settings-row-value">
+                    Free · 50 model requests / day
+                  </div>
+                </div>
+              </div>
+
+              <div className="settings-row">
+                <div className="settings-row-main">
+                  <span className="settings-row-icon danger" aria-hidden="true">
+                    <Trash2 size={15} />
+                  </span>
+                  <div>
+                    <div className="settings-row-label">Reset Plume</div>
+                    <div className="settings-row-desc">
+                      Delete every chat, memory and setting stored in this
+                      browser
+                    </div>
+                  </div>
+                </div>
+                <button
+                  className="settings-btn danger"
+                  type="button"
+                  onClick={resetDevice}
+                >
+                  Reset device
+                </button>
               </div>
             </>
           )}
@@ -372,6 +503,82 @@ export default function Settings({
             <>
               <h2 className="settings-heading">General</h2>
               <p className="settings-sub">Chat and app preferences.</p>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Appearance</div>
+                  <div className="settings-row-desc">
+                    Choose how Plume looks on this device
+                  </div>
+                </div>
+                <div className="seg-group" role="group" aria-label="Appearance">
+                  {(['light', 'dark', 'system'] as Theme[]).map((t) => (
+                    <button
+                      key={t}
+                      className={`seg-btn${theme === t ? ' on' : ''}`}
+                      type="button"
+                      aria-pressed={theme === t}
+                      onClick={() => setTheme(t)}
+                    >
+                      {t === 'light'
+                        ? 'Light'
+                        : t === 'dark'
+                          ? 'Dark'
+                          : 'System'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Language</div>
+                  <div className="settings-row-desc">
+                    Interface and spell-check language
+                  </div>
+                </div>
+                <select
+                  className="settings-select"
+                  aria-label="Language"
+                  value={lang}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setLang(v);
+                    store('plume-lang', v);
+                    document.documentElement.lang = v;
+                  }}
+                >
+                  <option value="en">English (US)</option>
+                  <option value="en-GB">English (UK)</option>
+                  <option value="fr">Français</option>
+                  <option value="es">Español</option>
+                  <option value="de">Deutsch</option>
+                  <option value="hi">हिन्दी</option>
+                </select>
+              </div>
+
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Send with Enter</div>
+                  <div className="settings-row-desc">
+                    Press Shift + Enter to add a new line
+                  </div>
+                </div>
+                <button
+                  className={`switch${enterSends ? ' on' : ''}`}
+                  type="button"
+                  role="switch"
+                  aria-checked={enterSends}
+                  aria-label="Send with Enter"
+                  onClick={() => {
+                    const next = !enterSends;
+                    setEnterSends(next);
+                    store('plume-enter-sends', next ? 'on' : 'off');
+                  }}
+                >
+                  <span className="switch-thumb" />
+                </button>
+              </div>
+
               <div className="settings-row">
                 <div>
                   <div className="settings-row-label">Search</div>
@@ -421,7 +628,7 @@ export default function Settings({
                         </div>
                       </div>
                       <button
-                        className={`group-on${on ? '' : ' off'}`}
+                        className={`switch${on ? ' on' : ''}`}
                         type="button"
                         role="switch"
                         aria-checked={on}
@@ -429,8 +636,7 @@ export default function Settings({
                         title={on ? 'On — click to switch off' : 'Off — click to switch on'}
                         onClick={() => toggleGroup(g.provider, !on)}
                       >
-                        <span className="group-on-dot" />
-                        {on ? 'On' : 'Off'}
+                        <span className="switch-thumb" />
                       </button>
                     </div>
                   </div>
@@ -441,7 +647,7 @@ export default function Settings({
 
           {section === 'voice' && (
             <>
-              <h2 className="settings-heading">Voice</h2>
+              <h2 className="settings-heading">Voice &amp; audio</h2>
               <p className="settings-sub">
                 {elReady
                   ? 'Replies are spoken with ElevenLabs neural voices.'
@@ -587,6 +793,218 @@ export default function Settings({
             </>
           )}
 
+          {section === 'personalization' && (
+            <>
+              <h2 className="settings-heading">Personalization</h2>
+              <p className="settings-sub">
+                Added to Plume's instructions every time you send a message.
+              </p>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Custom instructions</div>
+                  <div className="settings-row-desc">
+                    How Plume should write, format and behave
+                  </div>
+                </div>
+              </div>
+              <textarea
+                className="settings-textarea"
+                value={instructions}
+                maxLength={600}
+                placeholder="e.g. Answer in bullet points, sentence case. Prefer examples over theory."
+                aria-label="Custom instructions"
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setInstructions(v);
+                  store('plume-instructions', v);
+                }}
+              />
+              <p className="settings-note">
+                {instructions.trim()
+                  ? `Active · ${instructions.trim().length}/600 characters`
+                  : 'Nothing saved yet — Plume replies in its default style.'}
+              </p>
+
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Response style</div>
+                  <div className="settings-row-desc">
+                    Default tone and level of detail
+                  </div>
+                </div>
+                <div className="seg-group" role="group" aria-label="Response style">
+                  {RESPONSE_STYLES.map((s) => (
+                    <button
+                      key={s.id}
+                      className={`seg-btn${style === s.id ? ' on' : ''}`}
+                      type="button"
+                      aria-pressed={style === s.id}
+                      onClick={() => {
+                        setStyle(s.id);
+                        store('plume-style', s.id);
+                      }}
+                    >
+                      {s.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {section === 'memory' && (
+            <>
+              <h2 className="settings-heading">Memory</h2>
+              <p className="settings-sub">
+                Facts Plume keeps between chats and sends along with your
+                messages.
+              </p>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Saved memories</div>
+                  <div className="settings-row-desc">
+                    Let Plume use what it remembers about you
+                  </div>
+                </div>
+                <button
+                  className={`switch${memoryOn ? ' on' : ''}`}
+                  type="button"
+                  role="switch"
+                  aria-checked={memoryOn}
+                  aria-label="Saved memories"
+                  onClick={() => {
+                    const next = !memoryOn;
+                    setMemoryOn(next);
+                    store('plume-memory', next ? 'on' : 'off');
+                  }}
+                >
+                  <span className="switch-thumb" />
+                </button>
+              </div>
+
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Reference chat history</div>
+                  <div className="settings-row-desc">
+                    Share your recent chat titles as context
+                  </div>
+                </div>
+                <button
+                  className={`switch${reference ? ' on' : ''}`}
+                  type="button"
+                  role="switch"
+                  aria-checked={reference}
+                  aria-label="Reference chat history"
+                  onClick={() => {
+                    const next = !reference;
+                    setReference(next);
+                    store('plume-reference', next ? 'on' : 'off');
+                  }}
+                >
+                  <span className="switch-thumb" />
+                </button>
+              </div>
+
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Manage memories</div>
+                  <div className="settings-row-desc">
+                    {memories.length === 0
+                      ? 'No saved facts yet'
+                      : `${memories.length} saved fact${memories.length === 1 ? '' : 's'}`}
+                  </div>
+                </div>
+              </div>
+              <div className="memory-add">
+                <input
+                  className="settings-input"
+                  type="text"
+                  value={draftMemory}
+                  maxLength={140}
+                  placeholder="e.g. I write TypeScript for a living"
+                  aria-label="New memory"
+                  onChange={(e) => setDraftMemory(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addMemory();
+                    }
+                  }}
+                />
+                <button
+                  className="settings-btn"
+                  type="button"
+                  onClick={addMemory}
+                  disabled={!draftMemory.trim()}
+                >
+                  <Plus style={{ width: 13, height: 13, marginRight: 6 }} />
+                  Add
+                </button>
+              </div>
+              <ul className="memory-list">
+                {memories.length === 0 && (
+                  <li className="memory-empty">
+                    Nothing saved yet. Add a fact and Plume will use it in
+                    every reply.
+                  </li>
+                )}
+                {memories.map((m, i) => (
+                  <li className="memory-item" key={`${m}-${i}`}>
+                    <span className="memory-text">{m}</span>
+                    <button
+                      className="memory-x"
+                      type="button"
+                      aria-label={`Forget: ${m}`}
+                      title="Forget this"
+                      onClick={() => removeMemory(i)}
+                    >
+                      <X />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+
+          {section === 'apps' && (
+            <>
+              <h2 className="settings-heading">Connected apps</h2>
+              <p className="settings-sub">
+                Services Plume can read from and write to.
+              </p>
+              {CONNECTED_APPS.map((app) => {
+                const on = !!connected[app.id];
+                const Icon = app.icon;
+                return (
+                  <div className="settings-row" key={app.id}>
+                    <div className="settings-row-main">
+                      <span
+                        className={`settings-row-icon${on ? ' ok' : ''}`}
+                        aria-hidden="true"
+                      >
+                        <Icon size={15} />
+                      </span>
+                      <div>
+                        <div className="settings-row-label">
+                          {app.label}{' '}
+                          {on && <span className="pill-ok">Connected</span>}
+                        </div>
+                        <div className="settings-row-desc">{app.desc}</div>
+                      </div>
+                    </div>
+                    <button
+                      className="settings-btn"
+                      type="button"
+                      onClick={() => setApp(app.id, !on)}
+                    >
+                      {on ? 'Disconnect' : 'Connect'}
+                    </button>
+                  </div>
+                );
+              })}
+            </>
+          )}
+
           {section === 'shortcuts' && (
             <>
               <h2 className="settings-heading">Shortcuts</h2>
@@ -617,9 +1035,9 @@ export default function Settings({
             </>
           )}
 
-          {section === 'data' && (
+          {section === 'privacy' && (
             <>
-              <h2 className="settings-heading">Data</h2>
+              <h2 className="settings-heading">Data &amp; privacy</h2>
               <p className="settings-sub">Manage the data stored in this browser.</p>
               <div className="settings-row">
                 <div>
@@ -650,8 +1068,48 @@ export default function Settings({
               </div>
               <div className="settings-row">
                 <div>
+                  <div className="settings-row-label">Clear all history</div>
+                  <div className="settings-row-desc">Delete every saved conversation from the sidebar</div>
+                </div>
+                <button
+                  className="settings-btn danger"
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm('Delete all saved conversations? This cannot be undone.')) {
+                      onClearHistory();
+                    }
+                  }}
+                >
+                  <Trash2 style={{ width: 13, height: 13, marginRight: 6, verticalAlign: -2 }} />
+                  Clear all
+                </button>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Improve Plume</div>
+                  <div className="settings-row-desc">
+                    Share anonymized usage data to help fix bugs and shape new features
+                  </div>
+                </div>
+                <button
+                  className={`switch${training ? ' on' : ''}`}
+                  type="button"
+                  role="switch"
+                  aria-checked={training}
+                  aria-label="Improve Plume"
+                  onClick={() => {
+                    const next = !training;
+                    setTraining(next);
+                    store('plume-training', next ? 'on' : 'off');
+                  }}
+                >
+                  <span className="switch-thumb" />
+                </button>
+              </div>
+              <div className="settings-row">
+                <div>
                   <div className="settings-row-label">Stored locally</div>
-                  <div className="settings-row-desc">Theme and display name · never leaves this device</div>
+                  <div className="settings-row-desc">Chats, theme and settings · never leave this device</div>
                 </div>
                 <div className="settings-row-value">localStorage</div>
               </div>

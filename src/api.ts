@@ -129,7 +129,7 @@ export async function streamChat(opts: StreamOpts): Promise<void> {
  */
 export function isCreditsError(err: unknown): boolean {
   const raw = err instanceof Error ? err.message : String(err);
-  return /402|payment required|no[- ]credits|add (usage )?credits|needs? paid|balance is empty|add balance|FreeUsageLimit/i.test(
+  return /402|payment required|no[- ]credits|add (usage )?credits|needs? paid|balance is empty|add balance|FreeUsageLimit|free usage limit|usage limit reached|out of (credits|quota)|quota exceeded|insufficient (credit|balance)/i.test(
     raw,
   );
 }

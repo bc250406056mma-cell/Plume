@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Menu, Moon, Sun } from 'lucide-react';
+import { Menu, Moon, PanelLeft, Plus, Search, Sun } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import Home from './components/Home';
 import Chat from './components/Chat';
@@ -23,6 +23,7 @@ import {
   loadOpenCodeModels,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
+import { personalizePrompt } from './personalize';
 import {
   friendlyError,
   isCreditsError,
@@ -52,15 +53,25 @@ import {
 const SYSTEM_PROMPT =
   'You are Plume, a concise and helpful AI assistant. Keep answers clear and to the point.';
 
+/** How long a provider that ran out of credits/quota stays out of the queue. */
+const WALL_COOLDOWN = 10 * 60 * 1000;
+
+type Theme = 'light' | 'dark' | 'system';
+
 export default function App() {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+  const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem('plume-theme');
-    if (saved === 'dark' || saved === 'light') return saved;
+    if (saved === 'dark' || saved === 'light' || saved === 'system') return saved;
     return 'light';
   });
+  // Follows the OS while theme === 'system'.
+  const [systemDark, setSystemDark] = useState(
+    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
+  );
   const [messages, setMessages] = useState<Msg[]>([]);
   const [thinking, setThinking] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [name, setName] = useState(() => localStorage.getItem('plume-name') ?? 'Guest');
@@ -115,6 +126,8 @@ export default function App() {
   const abortRef = useRef<AbortController | null>(null);
   /** Models that just failed (429/billing/…) → skip them for a minute. */
   const failedAtRef = useRef<Map<string, number>>(new Map());
+  /** Providers that hit an account-level wall → skip them for ten minutes. */
+  const wallAtRef = useRef<Map<string, number>>(new Map());
 
   // ---- built-in updater: polls GitHub main, auto-installs when idle ----
   const [pendingUpdate, setPendingUpdate] = useState<string | null>(null);
@@ -129,12 +142,16 @@ export default function App() {
 
   // ---- chat history: real saved conversations (sidebar + search) ----
   const [history, setHistory] = useState<Conversation[]>(() => loadHistory());
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const convIdRef = useRef<string | null>(null);
 
   const persist = (msgs: Msg[]) => {
     const clean = msgs.filter((m) => !m.error);
     if (clean.length === 0) return;
-    if (!convIdRef.current) convIdRef.current = newConvId();
+    if (!convIdRef.current) {
+      convIdRef.current = newConvId();
+      setActiveConvId(convIdRef.current);
+    }
     const conv: Conversation = {
       id: convIdRef.current,
       title: titleFrom(clean),
@@ -171,14 +188,30 @@ export default function App() {
         )}. Apply them when relevant.`
       : SYSTEM_PROMPT;
 
+  const resolved: 'light' | 'dark' =
+    theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
+
+  // System theme changes while "System" is selected.
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme);
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => setSystemDark(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolved);
     localStorage.setItem('plume-theme', theme);
     // mobile browser chrome (address bar) follows the app theme
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#232220' : '#faf9f6');
-  }, [theme]);
+      ?.setAttribute('content', resolved === 'dark' ? '#121316' : '#faf9fd');
+  }, [theme, resolved]);
+
+  // Interface language chosen in Settings → General.
+  useEffect(() => {
+    document.documentElement.lang = localStorage.getItem('plume-lang') || 'en';
+  }, []);
 
   useEffect(() => {
     const trimmed = name.trim();
@@ -422,11 +455,16 @@ export default function App() {
         const key = (c: { target: { provider: string; id: string } }) =>
           `${c.target.provider}/${c.target.id}`;
         // "No limited select": a model that failed in the last minute goes to
-        // the back of the queue instead of being tried again right away.
+        // the back of the queue instead of being tried again right away, and a
+        // provider that hit an account-level wall (no credits, daily quota)
+        // stays out for much longer — it would fail identically and only burn
+        // attempts. A reload clears both, so a topped-up account recovers now.
         const now = Date.now();
-        const fresh = candidates.filter(
-          (c) => now - (failedAtRef.current.get(key(c)) ?? 0) > 60_000,
-        );
+        const fresh = candidates.filter((c) => {
+          if (now - (wallAtRef.current.get(c.target.provider) ?? 0) < WALL_COOLDOWN)
+            return false;
+          return now - (failedAtRef.current.get(key(c)) ?? 0) > 60_000;
+        });
         // Cap the walk: each extra try costs one of the 50 free requests/day,
         // and no single provider may fill the whole queue — after a couple of
         // failures its remaining models are unlikely to fare any better.
@@ -437,11 +475,34 @@ export default function App() {
           perProvider.set(c.target.provider, n + 1);
           return true;
         });
-        const queue = diverse.slice(0, 5);
+        // Round-robin across providers instead of taking the first N in
+        // catalog order. A dead provider (no credits, quota exhausted) must
+        // not be able to fill every slot — the known-good free models would
+        // then sit past the end of the queue and never be tried.
+        const byProvider = new Map<string, typeof diverse>();
+        for (const c of diverse) {
+          const list = byProvider.get(c.target.provider);
+          if (list) list.push(c);
+          else byProvider.set(c.target.provider, [c]);
+        }
+        const rounds = Math.max(
+          0,
+          ...[...byProvider.values()].map((list) => list.length),
+        );
+        const queue: typeof diverse = [];
+        for (let r = 0; r < rounds; r++)
+          for (const list of byProvider.values())
+            if (list[r]) queue.push(list[r]);
         if (queue.length === 0) {
           // Everything is switched off in Settings → Models.
           throw new Error('0: all model groups are hidden');
         }
+
+        // Personalization/Memory are read fresh from Settings at send time.
+        const sysPrompt = personalizePrompt(
+          systemPrompt,
+          history.map((h) => h.title),
+        );
 
         let lastErr: unknown = null;
         let used: (typeof queue)[number] | null = null;
@@ -449,9 +510,14 @@ export default function App() {
         // way — after the first 402, skip its remaining models for this send
         // so the queue reaches the free ones instead of ending on 402 too.
         const brokeProviders = new Set<string>();
-        for (let i = 0; i < queue.length; i++) {
+        // Attempts are what cost money/quota, so the budget counts tries —
+        // entries skipped because their provider already failed are free.
+        const MAX_TRIES = 5;
+        let tries = 0;
+        for (let i = 0; i < queue.length && tries < MAX_TRIES; i++) {
           const cand = queue[i];
           if (brokeProviders.has(cand.target.provider)) continue;
+          tries++;
           full = '';
           let gotFirst = false;
           try {
@@ -459,7 +525,7 @@ export default function App() {
               model: cand.target.id,
               provider: cand.target.provider,
               messages: [
-                { role: 'system', content: systemPrompt },
+                { role: 'system', content: sysPrompt },
                 ...withUser.map((m) => ({
                   role: m.role,
                   content: m.id === userMsg.id ? userContent : m.text,
@@ -480,8 +546,23 @@ export default function App() {
               },
             });
             lastErr = null;
-            used = cand;
-            break;
+            if (full !== '') {
+              used = cand;
+              // It answered — whatever wall it had is over.
+              wallAtRef.current.delete(cand.target.provider);
+              break;
+            }
+            // HTTP 200 but not a single token streamed. That is a failed
+            // model, not a failed send — cool it down and keep walking the
+            // queue instead of dead-ending on "Empty response".
+            failedAtRef.current.set(key(cand), Date.now());
+            if (
+              !queue
+                .slice(i + 1)
+                .some((c) => !brokeProviders.has(c.target.provider))
+            )
+              break;
+            continue;
           } catch (err) {
             if (ctrl.signal.aborted) return;
             failedAtRef.current.set(key(cand), Date.now());
@@ -489,8 +570,10 @@ export default function App() {
             // Account-level walls (out of credits / daily cap) take their
             // whole provider out of this send — the rest of its models would
             // fail identically and only waste the attempt budget.
-            if (isCreditsError(err) || isDailyLimitError(err))
+            if (isCreditsError(err) || isDailyLimitError(err)) {
               brokeProviders.add(cand.target.provider);
+              wallAtRef.current.set(cand.target.provider, Date.now());
+            }
             const canRotate =
               isFailoverError(err) ||
               isCreditsError(err) ||
@@ -548,9 +631,24 @@ export default function App() {
     stopSpeech();
     persist(messages); // keep the chat we're leaving
     convIdRef.current = null;
+    setActiveConvId(null);
     setMessages([]);
     setThinking(false);
     setSidebarOpen(false);
+  };
+
+  /** Settings → Data & privacy: drop every saved conversation. */
+  const clearAllHistory = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    stopSpeech();
+    convIdRef.current = null;
+    setActiveConvId(null);
+    setMessages([]);
+    setThinking(false);
+    setHistory([]);
+    saveHistory([]);
+    setSettingsOpen(false);
   };
 
   const openChat = (id: string) => {
@@ -561,6 +659,7 @@ export default function App() {
     stopSpeech();
     persist(messages); // flush the chat we're leaving
     convIdRef.current = id;
+    setActiveConvId(id);
     setMessages(conv.messages);
     setThinking(false);
     setSidebarOpen(false);
@@ -594,12 +693,18 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  const activeTitle = activeConvId
+    ? history.find((c) => c.id === activeConvId)?.title
+    : undefined;
+
   return (
     <div className="app">
       <Sidebar
         open={sidebarOpen}
+        collapsed={sidebarCollapsed}
         name={name}
         history={history}
+        activeId={activeConvId}
         onNewChat={newChat}
         onOpenChat={openChat}
         onSearch={() => {
@@ -607,6 +712,7 @@ export default function App() {
           setSidebarOpen(false);
         }}
         onClose={() => setSidebarOpen(false)}
+        onCollapse={() => setSidebarCollapsed(true)}
         onSettings={() => {
           setSettingsOpen(true);
           setSidebarOpen(false);
@@ -619,26 +725,71 @@ export default function App() {
             className="icon-btn menu-btn"
             type="button"
             title="Menu"
+            aria-label="Open menu"
             onClick={() => setSidebarOpen(true)}
           >
             <Menu />
           </button>
-          <span className="topbar-label">{inChat ? 'New chat' : 'Home'}</span>
+          {sidebarCollapsed && (
+            <button
+              className="icon-btn rail-open-btn"
+              type="button"
+              title="Show sidebar"
+              aria-label="Show sidebar"
+              onClick={() => setSidebarCollapsed(false)}
+            >
+              <PanelLeft />
+            </button>
+          )}
+          <div className="topbar-title-wrap">
+            <span className="topbar-label">
+              {inChat ? (activeTitle ?? 'New chat') : sidebarCollapsed ? 'Plume' : ''}
+            </span>
+            {inChat && (
+              <span className="topbar-pill" title="Auto model routing">
+                <span className="topbar-pill-dot" />
+                Auto
+              </span>
+            )}
+          </div>
           <div className="topbar-right">
             <button
               className="icon-btn"
               type="button"
-              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
-              onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              title="Search (⌘K)"
+              aria-label="Search chats"
+              onClick={() => setSearchOpen(true)}
             >
-              {theme === 'dark' ? <Sun /> : <Moon />}
+              <Search />
+            </button>
+            {inChat && (
+              <button
+                className="icon-btn"
+                type="button"
+                title="New chat"
+                aria-label="New chat"
+                onClick={newChat}
+              >
+                <Plus />
+              </button>
+            )}
+            <button
+              className="icon-btn"
+              type="button"
+              title={resolved === 'dark' ? 'Light mode' : 'Dark mode'}
+              aria-label={
+                resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
+              }
+              onClick={() => setTheme(resolved === 'dark' ? 'light' : 'dark')}
+            >
+              {resolved === 'dark' ? <Sun /> : <Moon />}
             </button>
           </div>
         </header>
 
         {inChat ? (
           <>
-            <Chat messages={messages} thinking={thinking} userName={name} />
+            <Chat messages={messages} thinking={thinking} />
             <div className="chat-footer">
               <Composer onSend={send} placeholder="Follow up…" />
               <div className="disclaimer">
@@ -647,7 +798,7 @@ export default function App() {
             </div>
           </>
         ) : (
-          <Home onSend={send} />
+          <Home onSend={send} name={name} />
         )}
       </div>
 
@@ -667,6 +818,7 @@ export default function App() {
         theme={theme}
         setTheme={setTheme}
         onNewChat={newChat}
+        onClearHistory={clearAllHistory}
         name={name}
         setName={setName}
         onExport={exportChat}

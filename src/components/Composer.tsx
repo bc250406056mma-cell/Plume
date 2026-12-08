@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Mic, Paperclip, Sparkles, Square, X } from 'lucide-react';
+import { ArrowUp, Mic, Paperclip, Square, X } from 'lucide-react';
 import type { Attachment } from '../api';
 
 type Props = {
   onSend: (text: string, attachments: Attachment[]) => void;
   placeholder?: string;
   autoFocus?: boolean;
+  prefill?: { text: string; key: number } | null;
 };
 
 type MicState = 'idle' | 'recording' | 'transcribing';
@@ -13,7 +14,16 @@ type MicState = 'idle' | 'recording' | 'transcribing';
 const MAX_FILES = 6;
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per file
 
-export default function Composer({ onSend, placeholder, autoFocus }: Props) {
+/** Settings → General: "Send with Enter" (on unless switched off). */
+const enterSends = (): boolean => {
+  try {
+    return localStorage.getItem('plume-enter-sends') !== 'off';
+  } catch {
+    return true;
+  }
+};
+
+export default function Composer({ onSend, placeholder, autoFocus, prefill }: Props) {
   const [value, setValue] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
   const [mic, setMic] = useState<MicState>('idle');
@@ -26,6 +36,19 @@ export default function Composer({ onSend, placeholder, autoFocus }: Props) {
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
+
+  useEffect(() => {
+    if (!prefill) return;
+    setValue(prefill.text);
+    requestAnimationFrame(() => {
+      grow();
+      const el = ref.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    });
+  }, [prefill]);
 
   const grow = () => {
     const el = ref.current;
@@ -161,7 +184,7 @@ export default function Composer({ onSend, placeholder, autoFocus }: Props) {
           grow();
         }}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey) {
+          if (e.key === 'Enter' && !e.shiftKey && enterSends()) {
             e.preventDefault();
             submit();
           }
@@ -223,10 +246,13 @@ export default function Composer({ onSend, placeholder, autoFocus }: Props) {
           {mic === 'recording' ? <Square /> : <Mic />}
         </button>
         <div className="model-chip" title="Auto — picks the best free model">
-          <Sparkles style={{ width: 13, height: 13 }} />
+          <span className="model-chip-dot" />
           Auto
         </div>
         <div className="composer-right">
+          {enterSends() && (value.trim().length > 0 || files.length > 0) && (
+            <span className="composer-hint">Enter ↵</span>
+          )}
           <button
             className="send-btn"
             type="button"

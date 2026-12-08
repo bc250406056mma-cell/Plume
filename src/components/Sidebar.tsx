@@ -1,69 +1,91 @@
 import {
-  ChevronDown,
   Clock,
   Feather,
-  Plus,
+  PanelLeftClose,
   Search,
   Settings,
+  SquarePen,
 } from 'lucide-react';
 import type { Conversation } from '../history';
 
 type Props = {
   open: boolean;
+  collapsed: boolean;
   name: string;
   history: Conversation[];
+  activeId: string | null;
   onNewChat: () => void;
   onSearch: () => void;
   onOpenChat: (id: string) => void;
   onClose: () => void;
+  onCollapse: () => void;
   onSettings: () => void;
 };
 
 export default function Sidebar({
   open,
+  collapsed,
   name,
   history,
+  activeId,
   onNewChat,
   onSearch,
   onOpenChat,
   onClose,
+  onCollapse,
   onSettings,
 }: Props) {
   const recents = [...history]
     .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 5);
+    .slice(0, 10);
 
   return (
     <>
       {open && <div className="sidebar-scrim" onClick={onClose} />}
-      <aside className={`sidebar${open ? ' open' : ''}`}>
-        <div className="brand">
-          <span className="brand-mark">
-            <Feather style={{ width: 15, height: 15 }} />
-          </span>
-          <span className="brand-name">Plume</span>
+      <aside className={`sidebar${open ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
+        <div className="sidebar-head">
+          <div className="brand">
+            <span className="brand-mark">
+              <Feather style={{ width: 13, height: 13 }} />
+            </span>
+            <span className="brand-name">Plume</span>
+          </div>
+          <div className="sidebar-head-actions">
+            <button
+              className="icon-btn sidebar-new-btn"
+              type="button"
+              title="New chat"
+              aria-label="New chat"
+              onClick={onNewChat}
+            >
+              <SquarePen />
+            </button>
+            <button
+              className="icon-btn sidebar-collapse-btn"
+              type="button"
+              title="Hide sidebar"
+              aria-label="Hide sidebar"
+              onClick={onCollapse}
+            >
+              <PanelLeftClose />
+            </button>
+          </div>
         </div>
 
-        <nav className="nav">
-          <button className="nav-item" type="button" onClick={onNewChat}>
-            <Plus />
-            New chat
-          </button>
-          <button className="nav-item" type="button" onClick={onSearch}>
-            <Search />
-            Search
-            <span className="nav-badge">⌘K</span>
-          </button>
-        </nav>
+        <button className="sidebar-search-btn" type="button" onClick={onSearch}>
+          <Search />
+          <span>Search chats…</span>
+          <span className="nav-badge">⌘K</span>
+        </button>
 
         <div className="sidebar-scroll">
-          {recents.length > 0 && (
+          <div className="section-label">Recent</div>
+          {recents.length > 0 ? (
             <>
-              <div className="section-label">Recents</div>
               {recents.map((r) => (
                 <button
                   key={r.id}
-                  className="recent-item"
+                  className={`recent-item${activeId === r.id ? ' active' : ''}`}
                   type="button"
                   title={r.title}
                   onClick={() => onOpenChat(r.id)}
@@ -71,42 +93,35 @@ export default function Sidebar({
                   {r.title}
                 </button>
               ))}
-              <div style={{ height: 8 }} />
+              <button
+                className="recent-item recent-all"
+                type="button"
+                onClick={onSearch}
+              >
+                <Clock style={{ width: 13, height: 13, flexShrink: 0 }} />
+                View all history
+              </button>
             </>
+          ) : (
+            <div className="recent-empty">Your recent chats will appear here.</div>
           )}
-          <button
-            className="recent-item"
-            type="button"
-            onClick={onSearch}
-            style={{ display: 'flex', gap: 8, alignItems: 'center' }}
-          >
-            <Clock style={{ width: 13, height: 13, flexShrink: 0 }} />
-            View all history
-          </button>
         </div>
 
-        <div className="account">
+        <button
+          className="account"
+          type="button"
+          title="Settings"
+          onClick={onSettings}
+        >
           <span className="account-avatar">
             {name.trim().charAt(0).toUpperCase() || 'G'}
           </span>
-          <span>
-            <span className="account-name" style={{ display: 'block' }}>
-              {name || 'Guest'}
-            </span>
+          <span className="account-meta">
+            <span className="account-name">{name || 'Guest'}</span>
             <span className="account-plan">Free plan</span>
           </span>
-          <span className="account-actions">
-            <button
-              className="account-icon"
-              type="button"
-              title="Settings"
-              onClick={onSettings}
-            >
-              <Settings />
-            </button>
-            <ChevronDown className="account-chevron" />
-          </span>
-        </div>
+          <Settings className="account-gear" />
+        </button>
       </aside>
     </>
   );
