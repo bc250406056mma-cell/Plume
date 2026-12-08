@@ -29,6 +29,8 @@ import {
   isDailyLimitError,
   isFailoverError,
   streamChat,
+  type Attachment,
+  type ContentPart,
 } from './api';
 import {
   DEFAULT_EL_VOICE,
@@ -376,12 +378,31 @@ export default function App() {
     speakDevice(text, voiceURI, rate);
   };
 
-  const send = (text: string) => {
-    const userMsg: Msg = { id: nextId(), role: 'user', text };
+  const send = (text: string, attachments: Attachment[] = []) => {
+    // Chat bubble shows the message plus 📎 names; the model gets the real
+    // content below (text files inline, images as image_url parts).
+    const shown = attachments.length
+      ? `${text}${text ? '\n' : ''}${attachments.map((a) => `📎 ${a.name}`).join('\n')}`
+      : text;
+    const userMsg: Msg = { id: nextId(), role: 'user', text: shown };
     const assistantId = nextId();
     const withUser = [...messages, userMsg];
     setMessages([...withUser, { id: assistantId, role: 'assistant', text: '' }]);
     setThinking(true);
+
+    // What the model actually receives for this turn.
+    const textFiles = attachments.filter((a) => a.kind === 'text');
+    const images = attachments.filter((a) => a.kind === 'image' && a.data);
+    const filesPart = textFiles
+      .map((a) => `\n\n--- ${a.name} ---\n${a.text ?? ''}`)
+      .join('');
+    const baseText = text.trim() || (textFiles.length || images.length ? '' : 'See the attached file.');
+    const userContent: string | ContentPart[] = images.length
+      ? [
+          { type: 'text', text: `${baseText}${filesPart}`.trim() || 'Describe the attached image(s).' },
+          ...images.map((a) => ({ type: 'image_url' as const, image_url: { url: a.data! } })),
+        ]
+      : `${baseText}${filesPart}`;
 
     abortRef.current?.abort();
     const ctrl = new AbortController();
@@ -439,7 +460,10 @@ export default function App() {
               provider: cand.target.provider,
               messages: [
                 { role: 'system', content: systemPrompt },
-                ...withUser.map((m) => ({ role: m.role, content: m.text })),
+                ...withUser.map((m) => ({
+                  role: m.role,
+                  content: m.id === userMsg.id ? userContent : m.text,
+                })),
               ],
               signal: ctrl.signal,
               onDelta: (delta) => {

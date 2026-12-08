@@ -4,9 +4,24 @@ import { getClientKeys } from './data/models';
 
 export type ChatRole = 'user' | 'assistant' | 'system';
 
+/** A file the user attached in the composer (image → data URL, rest → text). */
+export interface Attachment {
+  name: string;
+  kind: 'image' | 'text';
+  /** base64 data URL — only for kind === 'image' */
+  data?: string;
+  /** decoded file text — only for kind === 'text' */
+  text?: string;
+}
+
+/** OpenAI-style content part (images ride as image_url data URLs). */
+export type ContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
+
 export interface ChatTurn {
   role: ChatRole;
-  content: string;
+  content: string | ContentPart[];
 }
 
 interface StreamOpts {

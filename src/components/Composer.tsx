@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Mic, Paperclip, Sparkles, Square } from 'lucide-react';
+import { ArrowUp, Mic, Paperclip, Sparkles, Square, X } from 'lucide-react';
+import type { Attachment } from '../api';
 
 type Props = {
-  onSend: (text: string) => void;
+  onSend: (text: string, attachments: Attachment[]) => void;
   placeholder?: string;
   autoFocus?: boolean;
 };
 
 type MicState = 'idle' | 'recording' | 'transcribing';
 
+const MAX_FILES = 6;
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per file
+
 export default function Composer({ onSend, placeholder, autoFocus }: Props) {
   const [value, setValue] = useState('');
+  const [files, setFiles] = useState<Attachment[]>([]);
   const [mic, setMic] = useState<MicState>('idle');
   const [micError, setMicError] = useState('');
   const ref = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
 
@@ -28,11 +34,48 @@ export default function Composer({ onSend, placeholder, autoFocus }: Props) {
     el.style.height = Math.min(el.scrollHeight, 220) + 'px';
   };
 
+  const hint = (msg: string) => {
+    setMicError(msg);
+    setTimeout(() => setMicError(''), 4000);
+  };
+
+  const addFiles = async (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+    const room = MAX_FILES - files.length;
+    if (room <= 0) return hint(`Up to ${MAX_FILES} attachments`);
+    const picked: Attachment[] = [];
+    for (const f of Array.from(list).slice(0, room)) {
+      if (f.size > MAX_BYTES) {
+        hint(`${f.name} is over 5 MB`);
+        continue;
+      }
+      try {
+        if (f.type.startsWith('image/')) {
+          const data = await new Promise<string>((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(String(r.result));
+            r.onerror = () => rej(new Error('read failed'));
+            r.readAsDataURL(f);
+          });
+          picked.push({ name: f.name, kind: 'image', data });
+        } else {
+          const text = await f.text();
+          picked.push({ name: f.name, kind: 'text', text: text.slice(0, 30_000) });
+        }
+      } catch {
+        hint(`Couldn't read ${f.name}`);
+      }
+    }
+    if (picked.length) setFiles((v) => [...v, ...picked]);
+    if (fileRef.current) fileRef.current.value = '';
+  };
+
   const submit = () => {
     const text = value.trim();
-    if (!text) return;
-    onSend(text);
+    if (!text && files.length === 0) return;
+    onSend(text, files);
     setValue('');
+    setFiles([]);
     requestAnimationFrame(() => {
       if (ref.current) ref.current.style.height = 'auto';
     });
@@ -125,8 +168,43 @@ export default function Composer({ onSend, placeholder, autoFocus }: Props) {
         }}
       />
       {micError && <div className="mic-hint">{micError}</div>}
+      {files.length > 0 && (
+        <div className="attach-row">
+          {files.map((f, i) => (
+            <span className="attach-chip" key={`${f.name}-${i}`}>
+              {f.kind === 'image' && f.data ? (
+                <img className="attach-thumb" src={f.data} alt="" />
+              ) : (
+                <Paperclip className="attach-ico" />
+              )}
+              <span className="attach-name">{f.name}</span>
+              <button
+                className="attach-x"
+                type="button"
+                aria-label={`Remove ${f.name}`}
+                onClick={() => setFiles((v) => v.filter((_, j) => j !== i))}
+              >
+                <X />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <input
+        ref={fileRef}
+        className="attach-input"
+        type="file"
+        multiple
+        accept="image/*,.txt,.md,.markdown,.csv,.json,.js,.ts,.tsx,.jsx,.py,.java,.kt,.c,.cpp,.h,.cs,.go,.rs,.rb,.php,.sh,.bat,.ps1,.yml,.yaml,.toml,.xml,.html,.css,.sql,.log,.ini,.cfg,.env,.swift,.dart,.r,.m,.mm,.vue,.svelte"
+        onChange={(e) => void addFiles(e.target.files)}
+      />
       <div className="composer-bar">
-        <button className="composer-tool" title="Attach file" type="button">
+        <button
+          className="composer-tool"
+          title="Attach file"
+          type="button"
+          onClick={() => fileRef.current?.click()}
+        >
           <Paperclip />
         </button>
         <button
@@ -152,7 +230,7 @@ export default function Composer({ onSend, placeholder, autoFocus }: Props) {
           <button
             className="send-btn"
             type="button"
-            disabled={!value.trim()}
+            disabled={!value.trim() && files.length === 0}
             onClick={submit}
             title="Send"
           >

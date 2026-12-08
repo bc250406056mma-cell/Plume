@@ -541,6 +541,70 @@ textarea {
   animation: modal-in 0.14s ease both;
   white-space: nowrap;
 }
+
+/* ── Attached files ─────────────────────────────────────── */
+.attach-input {
+  display: none;
+}
+.attach-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px 0;
+}
+.attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  animation: modal-in 0.12s ease both;
+}
+.attach-thumb {
+  width: 20px;
+  height: 20px;
+  object-fit: cover;
+  border-radius: 5px;
+  flex-shrink: 0;
+}
+.attach-ico {
+  width: 13px;
+  height: 13px;
+  color: var(--accent-soft);
+  flex-shrink: 0;
+}
+.attach-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attach-x {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.attach-x:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.attach-x .lucide {
+  width: 11px;
+  height: 11px;
+}
 .model-chip {
   display: inline-flex;
   align-items: center;
