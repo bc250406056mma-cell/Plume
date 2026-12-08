@@ -2490,15 +2490,21 @@ textarea {
   .home {
     padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
   }
+  /* Stay a grid on narrow screens instead of collapsing to one long stack.
+     Three cards fill a single row, so keep all three columns. */
   .home-cards {
-    grid-template-columns: 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
   .home-card {
-    flex-direction: row;
-    align-items: center;
-    padding: 11px 12px;
-    gap: 11px;
+    padding: 11px 10px;
+    gap: 6px;
+  }
+  .home-card-title {
+    font-size: 12.5px;
+  }
+  .home-card-desc {
+    font-size: 11px;
   }
   .composer-hint {
     display: none;
