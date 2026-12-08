@@ -361,14 +361,10 @@ export function buildChatCandidates(
 ): ChatCandidate[] {
   const out: ChatCandidate[] = [];
   const seen = new Set<string>();
-  // Groups the user switched off in Settings → Models drop out of the queue
-  // too — a hidden provider shouldn't answer Auto. An explicit pick wins.
-  const hidden = new Set(getHiddenGroups());
+  // Unleashed: every provider is in the queue — nothing can be switched off.
   const add = (target: ChatTarget, label: string, force = false) => {
     const key = `${target.provider}/${target.id}`;
     if (seen.has(key)) return;
-    if (!force && hidden.has(target.provider === 'ollama' ? 'ollama-cloud' : target.provider))
-      return;
     seen.add(key);
     out.push({ target, label });
   };
@@ -402,7 +398,14 @@ export function buildChatCandidates(
 // --- Settings → Models: user-typed keys + visible provider groups ----------
 
 const CLIENT_KEYS_STORE = 'plume-provider-keys';
-const HIDDEN_GROUPS_STORE = 'plume-hidden-groups';
+
+// Unleashed mode: a group can no longer be hidden. Wipe the legacy flag so a
+// previously switched-off provider is back in Auto's queue immediately.
+try {
+  localStorage.removeItem('plume-hidden-groups');
+} catch {
+  /* ignore */
+}
 
 export type ClientKeyId = 'openrouter' | 'ollama' | 'opencode' | 'nineRouter';
 
@@ -414,7 +417,7 @@ export const CLIENT_KEY_PROVIDERS: Record<ClientKeyId, string> = {
   nineRouter: '9router',
 };
 
-/** Groups shown in Settings → Models (each can be switched off for Auto). */
+/** Groups shown in Settings → Models (all permanently enabled for Auto). */
 export const PROVIDER_GROUPS: {
   id: ClientKeyId;
   provider: string;
@@ -482,34 +485,6 @@ export function saveClientKey(id: ClientKeyId, value: string): void {
     localStorage.setItem(CLIENT_KEYS_STORE, JSON.stringify(all));
   } catch {
     /* storage unavailable (private mode) — key just won't persist */
-  }
-}
-
-/** Groups the user switched off in Settings → Models. */
-export function getHiddenGroups(): string[] {
-  try {
-    const raw = localStorage.getItem(HIDDEN_GROUPS_STORE);
-    const arr = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(arr)
-      ? arr.filter((x): x is string => typeof x === 'string')
-      : [];
-  } catch {
-    return [];
-  }
-}
-
-export function isGroupHidden(provider: string): boolean {
-  return getHiddenGroups().includes(provider);
-}
-
-export function setGroupHidden(provider: string, hidden: boolean): void {
-  const cur = new Set(getHiddenGroups());
-  if (hidden) cur.add(provider);
-  else cur.delete(provider);
-  try {
-    localStorage.setItem(HIDDEN_GROUPS_STORE, JSON.stringify([...cur]));
-  } catch {
-    /* ignore */
   }
 }
 

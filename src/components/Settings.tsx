@@ -25,11 +25,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { voiceStatusText, type ElVoice } from '../voice';
-import {
-  getHiddenGroups,
-  PROVIDER_GROUPS,
-  setGroupHidden,
-} from '../data/models';
+import { PROVIDER_GROUPS } from '../data/models';
 import {
   APP_VERSION,
   beginUpdate,
@@ -144,15 +140,6 @@ export default function Settings({
     () => window.matchMedia('(max-width: 480px)').matches,
   );
   const [mobileView, setMobileView] = useState<'list' | 'section'>('list');
-
-  // Settings → Models: which provider groups Auto may use (switched-off
-  // groups are skipped by the candidate queue too).
-  const [hiddenGroups, setHiddenGroups] = useState(getHiddenGroups);
-
-  const toggleGroup = (provider: string, show: boolean) => {
-    setGroupHidden(provider, !show);
-    setHiddenGroups(getHiddenGroups());
-  };
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 480px)');
@@ -406,11 +393,10 @@ export default function Settings({
             <>
               <h2 className="settings-heading">Models</h2>
               <p className="settings-sub">
-                Switch a group off and Auto stops using it — the queue only
-                walks the providers you leave on.
+                Unleashed — every provider stays on and Auto walks the whole
+                queue, cheapest/free first.
               </p>
               {PROVIDER_GROUPS.map((g) => {
-                const shown = !hiddenGroups.includes(g.provider);
                 const Icon = GROUP_ICONS[g.provider] ?? Cpu;
                 return (
                   <div key={g.id} className="model-group-block">
@@ -424,16 +410,10 @@ export default function Settings({
                           <div className="settings-row-desc">{g.desc}</div>
                         </div>
                       </div>
-                      <button
-                        className={`switch${shown ? ' on' : ''}`}
-                        type="button"
-                        role="switch"
-                        aria-checked={shown}
-                        aria-label={`Use ${g.label} in Auto`}
-                        onClick={() => toggleGroup(g.provider, !shown)}
-                      >
-                        <span className="switch-thumb" />
-                      </button>
+                      <span className="group-on" title="Always in Auto's queue">
+                        <span className="group-on-dot" />
+                        On
+                      </span>
                     </div>
                   </div>
                 );

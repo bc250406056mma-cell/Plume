@@ -1348,6 +1348,37 @@ textarea {
   background: var(--bg-tertiary);
   color: var(--text-secondary);
 }
+/* Unleashed badge — every provider group is permanently in Auto's queue. */
+.group-on {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #2f9e5f;
+  background: rgba(47, 158, 95, 0.12);
+  border: 1px solid rgba(47, 158, 95, 0.32);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+.group-on-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #2f9e5f;
+  box-shadow: 0 0 0 3px rgba(47, 158, 95, 0.18);
+}
+[data-theme='dark'] .group-on {
+  color: #56d18b;
+  background: rgba(86, 209, 139, 0.12);
+  border-color: rgba(86, 209, 139, 0.32);
+}
+[data-theme='dark'] .group-on-dot {
+  background: #56d18b;
+  box-shadow: 0 0 0 3px rgba(86, 209, 139, 0.18);
+}
 .settings-input {
   border: 1px solid var(--border);
   background: var(--bg-tertiary);
