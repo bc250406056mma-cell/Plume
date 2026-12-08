@@ -99,6 +99,9 @@
 /* ── Base ──────────────────────────────────────────────── */
 * {
   box-sizing: border-box;
+  /* Android WebView paints a blue overlay over whatever you tap —
+     buttons, chips, rows. Kill it globally. */
+  -webkit-tap-highlight-color: transparent;
 }
 html,
 body,

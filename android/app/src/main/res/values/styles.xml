@@ -13,6 +13,9 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- No blue ripple/highlight flash on taps (matches the web
+             -webkit-tap-highlight-color: transparent rule). -->
+        <item name="android:colorControlHighlight">@android:color/transparent</item>
     </style>
 
 
