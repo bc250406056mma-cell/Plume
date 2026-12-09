@@ -898,3 +898,31 @@ html.is-native {
     margin-top: auto;
   }
 }
+
+/* ── Phone footer: sit the input box right above the navigation bar ──
+   Less dead space under the composer; the safe area still clears the
+   Android navigation bar. */
+@media (max-width: 820px) {
+  .chat-footer {
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .chat-footer .disclaimer {
+    margin-top: 6px;
+    font-size: 10.5px;
+  }
+  .home {
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+  .home .disclaimer {
+    margin-top: 8px;
+    font-size: 10.5px;
+  }
+  html.is-native .chat-footer,
+  html.is-native .home {
+    padding-bottom: calc(4px + var(--safe-bottom));
+  }
+  html.kb-open .chat-footer,
+  html.kb-open .home {
+    padding-bottom: 6px;
+  }
+}
