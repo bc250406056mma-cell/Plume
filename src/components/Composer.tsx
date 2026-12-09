@@ -66,7 +66,10 @@ export default function Composer({ onSend, placeholder, autoFocus, prefill }: Pr
   const chunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
-    if (autoFocus) ref.current?.focus();
+    // Touch devices: no focus ring and no keyboard until the user taps.
+    if (!autoFocus) return;
+    if (window.matchMedia('(pointer: coarse)').matches) return;
+    ref.current?.focus();
   }, [autoFocus]);
 
   useEffect(() => {
