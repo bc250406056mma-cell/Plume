@@ -29,6 +29,7 @@ import {
   isCreditsError,
   isDailyLimitError,
   isFailoverError,
+  isRejectedError,
   streamChat,
   type Attachment,
   type ContentPart,
@@ -55,6 +56,23 @@ const SYSTEM_PROMPT =
 
 /** How long a provider that ran out of credits/quota stays out of the queue. */
 const WALL_COOLDOWN = 10 * 60 * 1000;
+
+/** Persisted cross-reload memory: which models can (not) see images. */
+const readSet = (k: string): Set<string> => {
+  try {
+    const v = JSON.parse(localStorage.getItem(k) || '[]');
+    return new Set(Array.isArray(v) ? v : []);
+  } catch {
+    return new Set();
+  }
+};
+const writeSet = (k: string, s: Set<string>) => {
+  try {
+    localStorage.setItem(k, JSON.stringify([...s]));
+  } catch {
+    /* storage unavailable — memory just won't survive the reload */
+  }
+};
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -128,6 +146,11 @@ export default function App() {
   const failedAtRef = useRef<Map<string, number>>(new Map());
   /** Providers that hit an account-level wall → skip them for ten minutes. */
   const wallAtRef = useRef<Map<string, number>>(new Map());
+  // Models that refused image parts ("no endpoints support image input") —
+  // an image turn must not waste attempts on them again, even after a reload.
+  const noVisionRef = useRef<Set<string>>(readSet('plume-no-vision'));
+  // Models that already answered an image turn — lead with them next time.
+  const visionOkRef = useRef<Set<string>>(readSet('plume-vision-ok'));
 
   // ---- built-in updater: polls GitHub main, auto-installs when idle ----
   const [pendingUpdate, setPendingUpdate] = useState<string | null>(null);
@@ -417,7 +440,17 @@ export default function App() {
     const shown = attachments.length
       ? `${text}${text ? '\n' : ''}${attachments.map((a) => `📎 ${a.name}`).join('\n')}`
       : text;
-    const userMsg: Msg = { id: nextId(), role: 'user', text: shown };
+    const userMsg: Msg = {
+      id: nextId(),
+      role: 'user',
+      text: shown,
+      // Display copy of the files: image bytes ride along so the bubble can
+      // render them; decoded text-file bodies are dropped (the model already
+      // received them above, and they only bloat localStorage).
+      ...(attachments.length
+        ? { attachments: attachments.map(({ text: _body, ...a }) => a) }
+        : {}),
+    };
     const assistantId = nextId();
     const withUser = [...messages, userMsg];
     setMessages([...withUser, { id: assistantId, role: 'assistant', text: '' }]);
@@ -430,6 +463,15 @@ export default function App() {
       .map((a) => `\n\n--- ${a.name} ---\n${a.text ?? ''}`)
       .join('');
     const baseText = text.trim() || (textFiles.length || images.length ? '' : 'See the attached file.');
+    // Does this request carry any picture — this turn, or a kept one from
+    // history? Image turns must queue vision-capable models only.
+    const turnHasImg =
+      images.length > 0 ||
+      withUser.some(
+        (m) =>
+          m.id !== userMsg.id &&
+          (m.attachments ?? []).some((a) => a.kind === 'image' && !!a.data),
+      );
     const userContent: string | ContentPart[] = images.length
       ? [
           { type: 'text', text: `${baseText}${filesPart}`.trim() || 'Describe the attached image(s).' },
@@ -469,18 +511,50 @@ export default function App() {
         // and no single provider may fill the whole queue — after a couple of
         // failures its remaining models are unlikely to fare any better.
         const perProvider = new Map<string, number>();
+        // Cap how many of one provider's models may sit in the queue — a
+        // dead provider must not fill every slot and starve the rest — but
+        // leave enough depth that the one provider that does work (usually
+        // OpenRouter's free list) has models to fall through to when its
+        // first picks are rate-limited, retired, or can't see images.
         const diverse = (fresh.length > 0 ? fresh : candidates).filter((c) => {
           const n = perProvider.get(c.target.provider) ?? 0;
-          if (n >= 3) return false;
+          if (n >= 10) return false;
           perProvider.set(c.target.provider, n + 1);
           return true;
         });
+        // Image turns only walk models that can actually see pictures: the
+        // catalog's `attachment` flag, a naming hint (…-vl, vision, omni,
+        // OpenRouter's auto-routing `openrouter/free`), plus what previous
+        // sends have learned (a "no endpoints support image input" 404 bans
+        // the model for good; a successful image answer promotes it to the
+        // front). Unknown stays eligible — and if filtering would empty the
+        // queue we fall back to everything rather than failing the send.
+        const visionHint = (c: (typeof diverse)[number]) =>
+          c.vision === true ||
+          c.target.id === 'openrouter/free' ||
+          /(^|[/_.:-])(vl|vision|omni)([/_.:-]|$)/i.test(c.target.id);
+        let pool = diverse;
+        if (turnHasImg) {
+          const rank = (c: (typeof diverse)[number]) =>
+            noVisionRef.current.has(key(c))
+              ? 3
+              : visionOkRef.current.has(key(c))
+                ? 0
+                : visionHint(c)
+                  ? 1
+                  : c.vision === false
+                    ? 2
+                    : 1.5; // catalog silent — try it, learn from the answer
+          const seen = diverse.filter((c) => rank(c) < 3);
+          if (seen.length > 0)
+            pool = [...seen].sort((a, b) => rank(a) - rank(b));
+        }
         // Round-robin across providers instead of taking the first N in
         // catalog order. A dead provider (no credits, quota exhausted) must
         // not be able to fill every slot — the known-good free models would
         // then sit past the end of the queue and never be tried.
-        const byProvider = new Map<string, typeof diverse>();
-        for (const c of diverse) {
+        const byProvider = new Map<string, typeof pool>();
+        for (const c of pool) {
           const list = byProvider.get(c.target.provider);
           if (list) list.push(c);
           else byProvider.set(c.target.provider, [c]);
@@ -503,6 +577,40 @@ export default function App() {
           systemPrompt,
           history.map((h) => h.title),
         );
+
+        // Follow-up turns re-send past pictures too, so the model can still
+        // see what was shared earlier instead of claiming it can't. Capped:
+        // every kept image rides along in full on each request.
+        const IMG_CONTEXT_MAX = 4;
+        const keepImg = new Set<string>();
+        let imgBudget = IMG_CONTEXT_MAX;
+        for (let i = withUser.length - 1; i >= 0; i--) {
+          const m = withUser[i];
+          const n = (m.attachments ?? []).filter(
+            (a) => a.kind === 'image' && !!a.data,
+          ).length;
+          if (n > 0 && imgBudget > 0) {
+            keepImg.add(m.id);
+            imgBudget -= n;
+          }
+        }
+        const contentFor = (m: Msg): string | ContentPart[] => {
+          if (m.id === userMsg.id) return userContent;
+          const imgs = keepImg.has(m.id)
+            ? (m.attachments ?? []).filter(
+                (a): a is Attachment & { data: string } =>
+                  a.kind === 'image' && !!a.data,
+              )
+            : [];
+          if (imgs.length === 0) return m.text;
+          return [
+            { type: 'text', text: m.text },
+            ...imgs.map((a) => ({
+              type: 'image_url' as const,
+              image_url: { url: a.data },
+            })),
+          ];
+        };
 
         let lastErr: unknown = null;
         // A provider whose account is broke fails all of its models the same
@@ -527,7 +635,7 @@ export default function App() {
                 { role: 'system', content: sysPrompt },
                 ...withUser.map((m) => ({
                   role: m.role,
-                  content: m.id === userMsg.id ? userContent : m.text,
+                  content: contentFor(m),
                 })),
               ],
               signal: ctrl.signal,
@@ -548,6 +656,11 @@ export default function App() {
             if (full !== '') {
               // It answered — whatever wall it had is over.
               wallAtRef.current.delete(cand.target.provider);
+              // It handled the pictures too — lead with it on image turns.
+              if (turnHasImg) {
+                visionOkRef.current.add(key(cand));
+                writeSet('plume-vision-ok', visionOkRef.current);
+              }
               break;
             }
             // HTTP 200 but not a single token streamed. That is a failed
@@ -565,6 +678,21 @@ export default function App() {
             if (ctrl.signal.aborted) return;
             failedAtRef.current.set(key(cand), Date.now());
             lastErr = err;
+            // A model that can't take pictures must not be offered one
+            // again — remember the refusal for the rest of the session.
+            if (
+              turnHasImg &&
+              /support image input|image input/i.test(
+                err instanceof Error ? err.message : String(err),
+              )
+            ) {
+              noVisionRef.current.add(key(cand));
+              writeSet('plume-no-vision', noVisionRef.current);
+            }
+            // A rejected request (rate-limited / model gone) never reached
+            // inference — refund the attempt, otherwise Auto dies on dead
+            // catalog entries before it ever reaches a working model.
+            if (isRejectedError(err)) tries--;
             // Account-level walls (out of credits / daily cap) take their
             // whole provider out of this send — the rest of its models would
             // fail identically and only waste the attempt budget.

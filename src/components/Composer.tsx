@@ -13,6 +13,38 @@ type MicState = 'idle' | 'recording' | 'transcribing';
 
 const MAX_FILES = 6;
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per file
+const SHRINK_OVER = 400 * 1024; // re-encode images bigger than this
+const MAX_DIM = 1600; // longest edge after re-encode
+
+/** Big photos (WhatsApp etc.) are stored in localStorage with the chat —
+ *  re-encode them to a sane JPEG first or the history quota dies after one
+ *  picture. GIFs are left alone so animations survive. */
+const shrinkImage = (data: string, bytes: number): Promise<string> =>
+  new Promise((resolve) => {
+    if (bytes <= SHRINK_OVER) return resolve(data);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        if (!img.width || !img.height) return resolve(data); // e.g. sizeless SVG
+        const scale = Math.min(1, MAX_DIM / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        if (!ctx) return resolve(data);
+        ctx.drawImage(img, 0, 0, w, h);
+        const out = c.toDataURL('image/jpeg', 0.85);
+        // Keep the original if re-encoding somehow grew it.
+        resolve(out.length < data.length ? out : data);
+      } catch {
+        resolve(data);
+      }
+    };
+    img.onerror = () => resolve(data);
+    img.src = data;
+  });
 
 /** Settings → General: "Send with Enter" (on unless switched off). */
 const enterSends = (): boolean => {
@@ -80,7 +112,9 @@ export default function Composer({ onSend, placeholder, autoFocus, prefill }: Pr
             r.onerror = () => rej(new Error('read failed'));
             r.readAsDataURL(f);
           });
-          picked.push({ name: f.name, kind: 'image', data });
+          const safe =
+            f.type === 'image/gif' ? data : await shrinkImage(data, f.size);
+          picked.push({ name: f.name, kind: 'image', data: safe });
         } else {
           const text = await f.text();
           picked.push({ name: f.name, kind: 'text', text: text.slice(0, 30_000) });

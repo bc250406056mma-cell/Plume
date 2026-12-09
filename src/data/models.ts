@@ -335,7 +335,13 @@ export function resolveModelTarget(
   return { provider: 'openrouter', id: hit?.id ?? DEFAULT_FREE_MODEL };
 }
 
-export type ChatCandidate = { target: ChatTarget; label: string };
+export type ChatCandidate = {
+  target: ChatTarget;
+  label: string;
+  /** Catalog says the model accepts image/file input (models.dev
+   *  `attachment`) — undefined when the catalog doesn't say. */
+  vision?: boolean;
+};
 
 /**
  * Models to try for a single send, best-first: an explicitly picked model
@@ -364,16 +370,16 @@ export function buildChatCandidates(
   // Groups switched off in Settings → Models drop out of the queue — Auto
   // never answers with a provider the user disabled. All are ON by default.
   const hidden = new Set(getHiddenGroups());
-  const add = (target: ChatTarget, label: string, force = false) => {
+  const add = (target: ChatTarget, label: string, force = false, vision?: boolean) => {
     const key = `${target.provider}/${target.id}`;
     if (seen.has(key)) return;
     if (!force && hidden.has(target.provider === 'ollama' ? 'ollama-cloud' : target.provider))
       return;
     seen.add(key);
-    out.push({ target, label });
+    out.push({ target, label, vision });
   };
 
-  if (picked) add(resolveModelTarget(picked, all), picked.name, true);
+  if (picked) add(resolveModelTarget(picked, all), picked.name, true, picked.attachment);
   // The local 9Router gateway leads the fallbacks: it costs nothing, and its
   // verified-free ids go first because the gateway's own catalog lags behind
   // what its router actually serves.
@@ -385,15 +391,15 @@ export function buildChatCandidates(
       return score(a) - score(b);
     });
     for (const m of nine.slice(0, 6))
-      add({ provider: '9router', id: m.id }, m.name);
+      add({ provider: '9router', id: m.id }, m.name, false, m.attachment);
   }
   // OpenCode / Ollama next, and only then does the OpenRouter free list show
   // up — so an account-wide daily limit there is the last resort, not a wall.
   for (const m of (opencodeCache ?? []).slice(0, 4))
-    add({ provider: 'opencode', id: m.id }, m.name);
+    add({ provider: 'opencode', id: m.id }, m.name, false, m.attachment);
   for (const m of all)
     if (m.provider === 'ollama-cloud')
-      add({ provider: 'ollama', id: m.id }, m.name);
+      add({ provider: 'ollama', id: m.id }, m.name, false, m.attachment);
   add({ provider: 'openrouter', id: DEFAULT_FREE_MODEL }, DEFAULT_MODEL_INFO.name);
   for (const f of free) add({ provider: 'openrouter', id: f.id }, f.name);
   return out;

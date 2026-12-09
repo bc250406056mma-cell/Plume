@@ -578,6 +578,9 @@ textarea {
   color: var(--text-secondary);
   margin: 0 0 28px;
   max-width: 440px;
+  /* the greeting wraps to two lines — reserve it so one-line quotes
+     don't yank the cards up mid-rotation */
+  min-height: 44px;
 }
 .home-cards {
   display: grid;
@@ -2926,4 +2929,51 @@ textarea {
   .home.is-writing .home-composer {
     animation: none;
   }
+}
+
+/* ── Shared images: thumbnail inside the bubble, click to enlarge ── */
+.msg-imgs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.msg-imgs:last-child {
+  margin-bottom: 0;
+}
+.msg-img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 260px;
+  max-height: 260px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  cursor: zoom-in;
+  transition: border-color 0.14s ease;
+}
+.msg-img:hover {
+  border-color: var(--border-strong);
+}
+.msg-body {
+  white-space: pre-wrap;
+}
+.img-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 16, 19, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  cursor: zoom-out;
+  animation: fade 0.14s ease both;
+}
+.img-viewer img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
 }

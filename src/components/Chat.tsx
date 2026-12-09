@@ -1,19 +1,47 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Feather } from 'lucide-react';
 import type { Msg } from '../data/mock';
+import type { Attachment } from '../api';
 import Markdown from './Markdown';
 
 type Props = { messages: Msg[]; thinking: boolean };
 
+/** Images are rendered as pictures now, so their "📎 name" chip lines in the
+ *  stored text are redundant — drop just those, keep text-file chips. */
+const stripImageChips = (text: string, imgNames: Set<string>): string => {
+  if (imgNames.size === 0) return text;
+  return text
+    .split('\n')
+    .filter((line) => {
+      const t = line.trim();
+      if (!t.startsWith('📎 ')) return true;
+      return !imgNames.has(t.slice(2).trim());
+    })
+    .join('\n')
+    .replace(/^\n+/, '')
+    .replace(/\n+$/, '');
+};
+
 export default function Chat({ messages, thinking }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<string | null>(null);
 
   // pin the view to the latest message / thinking indicator
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, thinking]);
+
+  // Esc closes the full-size image viewer
+  useEffect(() => {
+    if (!viewer) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setViewer(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [viewer]);
 
   const copy = async (id: string, text: string) => {
     try {
@@ -31,16 +59,43 @@ export default function Chat({ messages, thinking }: Props) {
   const inlineThinkingId =
     thinking && last?.role === 'assistant' && last.text.length === 0 ? last.id : null;
 
+  const renderUser = (m: Msg) => {
+    const imgs = (m.attachments ?? []).filter(
+      (a): a is Attachment & { data: string } => a.kind === 'image' && !!a.data,
+    );
+    const body = stripImageChips(m.text, new Set(imgs.map((a) => a.name)));
+    return (
+      <div key={m.id} className="msg user">
+        <div className="msg-bubble">
+          {imgs.length > 0 && (
+            <div className="msg-imgs">
+              {imgs.map((a) => (
+                <img
+                  key={a.name}
+                  className="msg-img"
+                  src={a.data}
+                  alt={a.name}
+                  title="Click to view full size"
+                  onClick={() => setViewer(a.data)}
+                />
+              ))}
+            </div>
+          )}
+          {body && <span className="msg-body">{body}</span>}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="chat" ref={scrollRef}>
+    <>
+      <div className="chat" ref={scrollRef}>
       <div className="chat-inner">
         {messages
           .filter((m) => m.text.length > 0 || m.id === inlineThinkingId)
           .map((m) =>
             m.role === 'user' ? (
-              <div key={m.id} className="msg user">
-                <div className="msg-bubble">{m.text}</div>
-              </div>
+              renderUser(m)
             ) : (
               <div
                 key={m.id}
@@ -108,6 +163,18 @@ export default function Chat({ messages, thinking }: Props) {
           </div>
         )}
       </div>
-    </div>
+      </div>
+
+      {viewer && (
+        <div
+          className="img-viewer"
+          role="dialog"
+          aria-label="Image preview"
+          onClick={() => setViewer(null)}
+        >
+          <img src={viewer} alt="" onClick={(e) => e.stopPropagation()} />
+        </div>
+      )}
+    </>
   );
 }

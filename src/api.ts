@@ -156,8 +156,29 @@ export function isFailoverError(err: unknown): boolean {
   if (/toolcall model|non-empty 'tools' array|tool choice/i.test(raw)) return true;
   // 9Router models whose provider isn't connected yet — try the next one.
   if (/No active credentials|Model is unavailable/i.test(raw)) return true;
+  // Model retired/renamed upstream — the request never reached inference.
+  if (/model.*not found|model.*not available|model.*does not exist/i.test(raw))
+    return true;
   return /^\s*(401|402|403|404|409|410|429|5\d\d)\b|rate limit|retired|No endpoints found|balance is empty|FreeUsageLimit|Payment Required/i.test(
     raw,
+  );
+}
+
+/**
+ * A request the provider rejected outright — rate-limited, model
+ * retired/renamed, no endpoint. Inference never ran, so it costs nothing
+ * and must not eat the attempt budget: without this, Auto burns all its
+ * tries on dead catalog entries before it ever reaches a working model.
+ */
+export function isRejectedError(err: unknown): boolean {
+  const raw = err instanceof Error ? err.message : String(err);
+  // Our own missing route (bare "404: Not Found") fails every candidate
+  // identically — refunding would only walk the whole queue for nothing.
+  if (/^\s*404:\s*(Not Found|NOT_FOUND)?\s*$/i.test(raw)) return false;
+  return (
+    /^\s*(404|409|410|429)\b|rate limit|model.*not found|model.*not available|model.*does not exist|no longer available|No endpoints found|retired/i.test(
+      raw,
+    )
   );
 }
 
@@ -194,7 +215,7 @@ export function friendlyError(err: unknown): string {
     // api/ functions) — not OpenRouter rejecting the model.
     if (/^\s*404:\s*(Not Found|NOT_FOUND)?\s*$/i.test(raw))
       return "⚠ API route missing — this deployment isn't serving Plume's server functions.";
-    return '⚠ Model not available on OpenRouter — Auto will rotate to another one.';
+    return '⚠ Model not available — Auto walked the whole queue and no model answered. Try again.';
   }
   return `⚠ ${raw}`;
 }
