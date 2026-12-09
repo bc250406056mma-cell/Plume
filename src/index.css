@@ -1521,26 +1521,32 @@ textarea {
 }
 .settings-profile {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
+  text-align: center;
+  gap: 10px;
   margin-bottom: 12px;
+  padding-top: 4px;
 }
 .settings-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  background: var(--avatar-user-bg);
-  color: var(--avatar-user-fg);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-fg);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 15px;
+  font-size: 24px;
   font-weight: 600;
+  letter-spacing: -0.01em;
+  flex-shrink: 0;
 }
 .settings-profile-name {
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--text);
+  letter-spacing: -0.01em;
 }
 .settings-profile-plan {
   font-size: 12px;
@@ -1874,7 +1880,7 @@ textarea {
   margin-bottom: 10px;
 }
 .settings-card .settings-profile {
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 }
 .settings-card .settings-row {
   padding: 12px 0;
