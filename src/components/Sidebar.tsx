@@ -20,6 +20,8 @@ type Props = {
   onClose: () => void;
   onCollapse: () => void;
   onSettings: () => void;
+  /** Sidebar profile button — opens Settings → Account specifically. */
+  onProfile?: () => void;
 };
 
 export default function Sidebar({
@@ -34,6 +36,7 @@ export default function Sidebar({
   onClose,
   onCollapse,
   onSettings,
+  onProfile,
 }: Props) {
   const recents = [...history]
     .sort((a, b) => b.updatedAt - a.updatedAt)
@@ -110,8 +113,8 @@ export default function Sidebar({
         <button
           className="account"
           type="button"
-          title="Settings"
-          onClick={onSettings}
+          title="Account settings"
+          onClick={onProfile ?? onSettings}
         >
           <span className="account-avatar">
             {name.trim().charAt(0).toUpperCase() || 'G'}

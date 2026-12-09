@@ -54,6 +54,8 @@ type Props = {
   setTheme: (t: Theme) => void;
   onNewChat: () => void;
   onClearHistory: () => void;
+  /** Section to jump to when the dialog opens (sidebar profile → Account). */
+  openSection?: SectionId;
   name: string;
   setName: (n: string) => void;
   account: { name: string; email: string } | null;
@@ -90,7 +92,7 @@ const SECTIONS = [
   { id: 'about', label: 'About', icon: Info, group: 'App' },
 ] as const;
 
-type SectionId = (typeof SECTIONS)[number]['id'];
+export type SectionId = (typeof SECTIONS)[number]['id'];
 
 /** Icons for the Settings → Models provider rows. */
 const GROUP_ICONS: Record<string, LucideIcon> = {
@@ -153,6 +155,7 @@ export default function Settings({
   setTheme,
   onNewChat,
   onClearHistory,
+  openSection,
   name,
   setName,
   account,
@@ -369,6 +372,14 @@ export default function Settings({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
+
+  // Opened with a target section (sidebar profile → Account): jump there —
+  // on narrow screens straight to that section's screen, not the list.
+  useEffect(() => {
+    if (!open || !openSection) return;
+    setSection(openSection);
+    if (isNarrow) setMobileView('section');
+  }, [open, openSection, isNarrow]);
 
   if (!open) return null;
 

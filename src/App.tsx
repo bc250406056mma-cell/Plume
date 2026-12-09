@@ -5,7 +5,7 @@ import Home from './components/Home';
 import Chat from './components/Chat';
 import Composer from './components/Composer';
 import SearchModal from './components/SearchModal';
-import Settings from './components/Settings';
+import Settings, { type SectionId } from './components/Settings';
 import Auth from './components/Auth';
 import { nextId, type Msg } from './data/mock';
 import {
@@ -100,6 +100,10 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Section the dialog should jump to when opened (profile → Account).
+  const [settingsSection, setSettingsSection] = useState<SectionId | undefined>(
+    undefined,
+  );
   const [name, setName] = useState(() => localStorage.getItem('plume-name') ?? 'Guest');
   // Local account session: signed-in account, or the guest flag. Neither →
   // the sign in / sign up screen gates the app.
@@ -869,6 +873,12 @@ export default function App() {
         onClose={() => setSidebarOpen(false)}
         onCollapse={() => setSidebarCollapsed(true)}
         onSettings={() => {
+          setSettingsSection(undefined);
+          setSettingsOpen(true);
+          setSidebarOpen(false);
+        }}
+        onProfile={() => {
+          setSettingsSection('account');
           setSettingsOpen(true);
           setSidebarOpen(false);
         }}
@@ -969,6 +979,7 @@ export default function App() {
       )}
       <Settings
         open={settingsOpen}
+        openSection={settingsSection}
         onClose={() => setSettingsOpen(false)}
         theme={theme}
         setTheme={setTheme}
