@@ -11,7 +11,7 @@ surfaces, hairline borders and a solid Opera-red accent.
 - **Web**: Vite + React 18 + TypeScript, zero UI frameworks — hand-rolled design system in `src/index.css`
 - **API**: `/api/*` handlers in `server/handlers.ts`, served by the Vite dev middleware locally and by Vercel functions (`api/*.ts`) in production — keys stay server-side
 - **Android**: Capacitor shell (`android/`) loads the live site; `.github/workflows/android.yml` builds the signed APK on every push
-- **Fonts**: DM Sans, bundled locally in `src/assets/fonts/` (no external CDN)
+- **Fonts**: DM Sans for all text, bundled locally in `src/assets/fonts/` (no external CDN) — the refreshed skin in `src/refresh.css` loads after `src/index.css`
 
 ## Develop
 
@@ -27,7 +27,8 @@ npm run typecheck
 Opera Mini edition: white canvas `#ffffff`, text `#18181b`, accent Opera red
 `#cc0f16` (hover `#b20b12`), hairline borders `#e4e4e7`; dark theme `#0f1013`
 with chrome `#141519` and accent tint `#ff7b7b`. Full token set lives in
-`src/index.css` under `:root` and `[data-theme="dark"]`.
+`src/index.css` and the refreshed palette in `src/refresh.css` under `:root`
+and `[data-theme="dark"]`.
 
 ## Features (design shell)
 
