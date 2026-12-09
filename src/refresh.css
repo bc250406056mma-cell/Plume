@@ -876,3 +876,25 @@ html.is-native {
     max-width: none;
   }
 }
+
+/* ── The composer stays at the bottom of what you can see ───────
+   main.tsx keeps --vvh equal to the visual viewport, so when the phone
+   keyboard opens the app box shrinks and the input box rides above it. */
+@media (max-width: 820px) {
+  .app {
+    height: var(--vvh, 100dvh);
+  }
+  /* While typing, the bottom safe area is already above the keyboard. */
+  html.kb-open .chat-footer {
+    padding-bottom: 10px;
+  }
+  html.kb-open .home {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  html.kb-open .home-head {
+    display: none;
+  }
+  html.kb-open .home-composer {
+    margin-top: auto;
+  }
+}
