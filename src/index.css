@@ -1,7 +1,8 @@
 /* ════════════════════════════════════════════════════════════════
-   Plume — Plume M3 UI (Stitch design system)
-   Purple Material-3 palette, serif display type, pill controls.
-   Fonts are bundled locally (no external CDN).
+   Plume — Opera Mini edition
+   Flat zinc surfaces, hairline borders and a solid Opera-red accent —
+   the clean look of the Opera Mini AI edition. Fonts are bundled
+   locally (no external CDN).
    ════════════════════════════════════════════════════════════════ */
 
 @font-face {
@@ -11,121 +12,141 @@
   font-style: normal;
   font-display: swap;
 }
-@font-face {
-  font-family: 'Newsreader';
-  src: url('./assets/fonts/newsreader-latin.woff2') format('woff2');
-  font-weight: 200 800;
-  font-style: normal;
-  font-display: swap;
-}
 
-/* ── Light theme (Plume M3 — Material 3 purple) ────────── */
+/* ── Light theme (Opera Mini clean) ─────────────────── */
 :root {
   color-scheme: light;
-  --bg-primary: #faf9fd; /* surface */
-  --bg-secondary: #f4f3f7; /* surface-container-low */
-  --bg-tertiary: #eeedf1; /* surface-container */
-  --bg-card: #ffffff; /* surface-container-lowest */
-  --bg-chip: #e8e8ec; /* surface-container-high */
-  --bg-mark: #e9dff4; /* surface-variant */
-  --bg-hover: #e3e2e6; /* surface-container-highest */
-  --bg-bubble: #f4f3f7;
 
-  --text: #1a1c1e; /* on-surface */
-  --text-secondary: #4a4455; /* on-surface-variant */
-  --text-tertiary: #7b7486; /* outline */
-  --text-display: #1a1c1e;
-  --text-chat: #1a1c1e;
-  --text-name: #1a1c1e;
-  --disclaimer: #7b7486;
+  /* Flat washes: white page, hairline chrome, faint plates —
+     the clean Opera Mini edition palette, no gradients. */
+  --page: #ffffff;
+  --chrome: #ffffff;
+  --plate: #fafafa;
+  --gloss: none;
 
-  --accent: #5300b7; /* primary */
-  --accent-soft: #6d28d9; /* primary-container */
-  --accent-fg: #ffffff; /* on-primary */
-  --accent-hover: #4500a3;
-  --ink-btn: #5300b7;
+  --bg-primary: #ffffff; /* matches the page */
+  --bg-secondary: #fafafa; /* rails / wells */
+  --bg-tertiary: #f4f4f5;
+  --bg-card: #ffffff;
+  --bg-chip: #f4f4f5;
+  --bg-mark: #fdf0f1; /* red-tinted icon chips */
+  --bg-hover: #f4f4f5;
+  --bg-bubble: #f4f4f5; /* user message bubble (zinc-100) */
+
+  --text: #18181b;
+  --text-secondary: #52525b;
+  --text-tertiary: #a1a1aa;
+  --text-display: #18181b;
+  --text-chat: #27272a;
+  --text-name: #18181b;
+  --disclaimer: #a1a1aa;
+
+  --accent: #cc0f16; /* Opera red */
+  --accent-soft: #cc0f16; /* readable red for text/icons */
+  --accent-fg: #ffffff;
+  --accent-hover: #b20b12;
+  --ink-btn: #cc0f16;
   --ink-btn-fg: #ffffff;
-  --ink-btn-hover: #6d28d9;
+  --ink-btn-hover: #b20b12;
+  /* Flat button fill — the accent itself, no gloss. */
+  --accent-gloss: #cc0f16;
+  --accent-edge: #b20b12;
+  --btn-gloss: none;
+  --btn-shadow: 0 1px 2px rgba(204, 15, 22, 0.28);
+  --well-shadow: none;
+  --emboss: none;
 
-  --success: #006a61; /* secondary */
-  --success-soft: rgba(0, 106, 97, 0.1);
-  --success-border: rgba(0, 106, 97, 0.3);
-  --error: #ba1a1a;
-  --error-soft: rgba(186, 26, 26, 0.06);
-  --error-border: rgba(186, 26, 26, 0.25);
+  --success: #0a7d3f;
+  --success-soft: rgba(10, 125, 63, 0.1);
+  --success-border: rgba(10, 125, 63, 0.32);
+  --error: #c22222;
+  --error-soft: rgba(194, 34, 34, 0.08);
+  --error-border: rgba(194, 34, 34, 0.3);
 
-  --border: #e9e5f1; /* outline-variant @40% */
-  --border-strong: #ccc3d7; /* outline-variant */
-  --composer-border: #e4e0ec;
+  --border: #e4e4e7;
+  --border-strong: #d4d4d8;
+  --composer-border: #e4e4e7;
 
-  --avatar-user-bg: #e9dff4;
-  --avatar-user-fg: #4a4455;
+  --avatar-user-bg: #f4f4f5;
+  --avatar-user-fg: #3f3f46;
 
-  --shadow-rail: 0 1px 3px rgba(47, 24, 84, 0.05);
-  --shadow-card: 0 1px 2px rgba(47, 24, 84, 0.05);
-  --shadow-composer: 0 2px 8px rgba(47, 24, 84, 0.05),
-    0 12px 32px rgba(47, 24, 84, 0.07);
-  --shadow-composer-focus: 0 4px 16px rgba(47, 24, 84, 0.07),
-    0 0 0 3px rgba(83, 0, 183, 0.14);
-  --shadow-modal: 0 20px 50px rgba(26, 20, 45, 0.16),
-    0 0 0 1px rgba(26, 20, 45, 0.05);
+  --shadow-rail: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-composer-focus: 0 1px 2px rgba(0, 0, 0, 0.04),
+    0 0 0 3px rgba(204, 15, 22, 0.14);
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.18),
+    0 0 0 1px rgba(0, 0, 0, 0.04);
 
   --font-ui: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Helvetica, Arial, sans-serif;
-  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-display: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
 
   --sidebar-w: 252px;
 }
 
-/* ── Dark theme (Plume M3 — Material 3 purple, dark) ───── */
+/* ── Dark theme (Opera Mini clean, dark) ────────────── */
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg-primary: #121316; /* surface */
-  --bg-secondary: #1a1c1e; /* surface-container-low */
-  --bg-tertiary: #1e2023; /* surface-container */
-  --bg-card: #1e2023; /* surface-container */
-  --bg-chip: #333538; /* surface-container-highest */
-  --bg-mark: #4a4455; /* surface-variant */
-  --bg-hover: #292a2d; /* surface-container-high */
-  --bg-bubble: #1a1c1e;
 
-  --text: #e3e2e6; /* on-surface */
-  --text-secondary: #ccc3d7; /* on-surface-variant */
-  --text-tertiary: #958da1; /* outline */
-  --text-display: #e3e2e6;
-  --text-chat: #e3e2e6;
-  --text-name: #e3e2e6;
-  --disclaimer: #958da1;
+  --page: #0f1013;
+  --chrome: #141519;
+  --plate: #16181d;
+  --gloss: none;
 
-  --accent: #d3bbff; /* primary */
-  --accent-soft: #d3bbff;
-  --accent-fg: #3f008d; /* on-primary */
-  --accent-hover: #bfa2ff;
-  --ink-btn: #d3bbff;
-  --ink-btn-fg: #3f008d;
-  --ink-btn-hover: #bfa2ff;
+  --bg-primary: #0f1013; /* matches the page */
+  --bg-secondary: #16181d; /* rails / wells */
+  --bg-tertiary: #1b1d23;
+  --bg-card: #141519;
+  --bg-chip: #1b1d23;
+  --bg-mark: #2b1a1d;
+  --bg-hover: #1b1d23;
+  --bg-bubble: #27272a; /* user message bubble (zinc-800) */
 
-  --success: #6bd8cb; /* secondary */
-  --success-soft: rgba(107, 216, 203, 0.12);
-  --success-border: rgba(107, 216, 203, 0.32);
-  --error: #ffb4ab;
-  --error-soft: rgba(255, 180, 171, 0.08);
-  --error-border: rgba(255, 180, 171, 0.28);
+  --text: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-tertiary: #71717a;
+  --text-display: #fafafa;
+  --text-chat: #d4d4d4;
+  --text-name: #fafafa;
+  --disclaimer: #71717a;
 
-  --border: #34363a; /* outline-variant @50% */
-  --border-strong: #4a4455; /* outline-variant */
-  --composer-border: #3a3c41;
+  --accent: #cc0f16;
+  --accent-soft: #ff7b7b; /* readable red for text/icons */
+  --accent-fg: #ffffff;
+  --accent-hover: #b20b12;
+  --ink-btn: #cc0f16;
+  --ink-btn-fg: #ffffff;
+  --ink-btn-hover: #b20b12;
+  --accent-gloss: #cc0f16;
+  --accent-edge: #a00c12;
+  --btn-gloss: none;
+  --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --well-shadow: none;
+  --emboss: none;
 
-  --avatar-user-bg: #4a4455;
-  --avatar-user-fg: #ccc3d7;
+  --success: #4fd18b;
+  --success-soft: rgba(79, 209, 139, 0.14);
+  --success-border: rgba(79, 209, 139, 0.34);
+  --error: #ff8f8f;
+  --error-soft: rgba(255, 143, 143, 0.1);
+  --error-border: rgba(255, 143, 143, 0.3);
 
-  --shadow-rail: 0 2px 10px rgba(0, 0, 0, 0.3);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.24);
-  --shadow-composer: 0 4px 14px rgba(0, 0, 0, 0.34),
-    0 14px 36px rgba(0, 0, 0, 0.4);
-  --shadow-composer-focus: 0 4px 18px rgba(0, 0, 0, 0.4),
-    0 0 0 3px rgba(211, 187, 255, 0.22);
-  --shadow-modal: 0 20px 55px rgba(0, 0, 0, 0.7);
+  --border: #27272a;
+  --border-strong: #3f3f46;
+  --composer-border: #27272a;
+
+  --avatar-user-bg: #27272a;
+  --avatar-user-fg: #e4e4e7;
+
+  --shadow-rail: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-composer: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-composer-focus: 0 1px 2px rgba(0, 0, 0, 0.3),
+    0 0 0 3px rgba(204, 15, 22, 0.3);
+  --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 255, 255, 0.06);
 }
 
 /* ── Base ──────────────────────────────────────────────── */
@@ -140,7 +161,8 @@ body,
 }
 body {
   margin: 0;
-  background: var(--bg-primary);
+  background: var(--page);
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-ui);
   font-size: 14px;
@@ -157,22 +179,22 @@ textarea {
   font-family: inherit;
 }
 ::selection {
-  background: rgba(83, 0, 183, 0.18);
+  background: rgba(204, 15, 22, 0.18);
 }
 [data-theme='dark'] ::selection {
-  background: rgba(211, 187, 255, 0.24);
+  background: rgba(255, 123, 123, 0.28);
 }
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 4px;
+  height: 4px;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 8px;
+  background: rgba(161, 161, 170, 0.35);
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
@@ -183,7 +205,7 @@ textarea {
   display: flex;
   height: 100%;
   overflow: hidden;
-  background: var(--bg-primary);
+  background: var(--page);
 }
 .main {
   flex: 1;
@@ -1257,7 +1279,7 @@ textarea {
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(26, 20, 45, 0.32);
+  background: rgba(14, 28, 50, 0.42);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: flex-start;
@@ -1399,7 +1421,7 @@ textarea {
   z-index: 60;
   display: flex;
   flex-direction: column;
-  background: var(--bg-primary);
+  background: var(--page);
   animation: fade 0.14s ease both;
 }
 .settings-body {
@@ -2640,4 +2662,207 @@ textarea {
 }
 .settings-page.is-narrow:not(.view-list) .settings-content {
   padding-bottom: calc(24px + env(safe-area-inset-bottom));
+}
+
+/* ════════════════════════════════════════════════════════════════
+   Opera Mini clean treatment
+   Flat zinc surfaces, hairline borders, one-pixel shadows and a
+   solid Opera-red accent — the look of the Opera Mini edition.
+   Deliberately last in the file so it wins over the component
+   rules above; the responsive blocks further up still win on
+   narrow screens because they carry their own properties.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Chrome: flat bars with hairline borders ──────────── */
+.sidebar,
+.settings-nav {
+  background: var(--chrome);
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.topbar {
+  background: var(--chrome);
+  box-shadow: inset 0 -1px 0 var(--border);
+}
+
+/* ── Plates: cards are flat, hairline-bordered, barely lifted ── */
+.home-card,
+.settings-card,
+.skill-card,
+.model-group-block,
+.md-code {
+  background: var(--plate);
+  border-color: var(--border);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.home-card:hover {
+  border-color: rgba(204, 15, 22, 0.45);
+  box-shadow: 0 6px 16px -8px rgba(204, 15, 22, 0.35);
+}
+.search-modal {
+  border-color: var(--border);
+  box-shadow: var(--shadow-modal);
+}
+
+/* ── Wells: inputs sit flush, focus draws a red ring ──── */
+.composer {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.composer:focus-within {
+  border-color: var(--border-strong);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 0 0 3px rgba(204, 15, 22, 0.12);
+}
+.settings-input,
+.settings-select,
+.settings-textarea,
+.skills-search {
+  background: var(--bg-card);
+  border-color: var(--border);
+  border-radius: 10px;
+  box-shadow: none;
+}
+.settings-input:focus,
+.settings-select:focus,
+.settings-textarea:focus,
+.skills-search:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(204, 15, 22, 0.12);
+}
+
+/* ── Solid red primaries ──────────────────────────────── */
+.send-btn,
+.install-btn {
+  background: var(--accent);
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px rgba(204, 15, 22, 0.28);
+}
+.send-btn:hover:not(:disabled),
+.install-btn:hover {
+  background: var(--accent-hover);
+}
+.send-btn:active:not(:disabled),
+.install-btn:active {
+  box-shadow: none;
+}
+.send-btn:disabled {
+  background: var(--bg-tertiary);
+  border-color: var(--border);
+  box-shadow: none;
+  color: var(--text-tertiary);
+  filter: none;
+}
+.brand-mark,
+.msg-avatar.assistant {
+  background: var(--accent);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  box-shadow: none;
+}
+.home-badge-icon {
+  background: var(--ink-btn);
+  border: 1px solid transparent;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(204, 15, 22, 0.25);
+}
+
+/* ── Flat chips: raised plastic from the old skin is gone ── */
+.settings-btn,
+.topbar-pill,
+.home-badge,
+.model-chip,
+.attach-chip,
+.thinking-bubble,
+.filter-pill,
+.view-btn,
+.skill-tag,
+.kbd {
+  background: var(--plate);
+  border-color: var(--border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.settings-btn:hover {
+  background: var(--plate);
+  border-color: rgba(204, 15, 22, 0.45);
+  color: var(--accent-soft);
+}
+.seg-btn.on {
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--border), 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+.filter-pill.on {
+  background: rgba(204, 15, 22, 0.1);
+  border-color: rgba(204, 15, 22, 0.45);
+  color: var(--accent-soft);
+  box-shadow: none;
+}
+.group-on,
+.pill-ok {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+/* ── Nav rows: neutral hover, red-tinted active ───────── */
+.recent-item:hover,
+.settings-nav-item:hover {
+  background: var(--bg-hover);
+}
+.recent-item.active,
+.settings-nav-item.active {
+  background: rgba(204, 15, 22, 0.1);
+  color: var(--accent-soft);
+  font-weight: 600;
+  box-shadow: none;
+}
+[data-theme='dark'] .recent-item.active,
+[data-theme='dark'] .settings-nav-item.active {
+  background: rgba(204, 15, 22, 0.18);
+}
+
+/* ── Switches: solid red track, white thumb ───────────── */
+.switch {
+  border-color: var(--border-strong);
+  background: var(--bg-tertiary);
+  box-shadow: none;
+}
+.switch.on {
+  background: var(--accent);
+  border-color: var(--accent-edge);
+  box-shadow: none;
+}
+.switch-thumb {
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* ── User message: a flat zinc bubble with a tucked corner ── */
+.msg.user .msg-bubble {
+  background: var(--bg-bubble);
+  border-color: var(--border);
+  color: var(--text);
+  box-shadow: none;
+  border-bottom-right-radius: 4px;
+}
+
+/* ── Assistant: borderless on the page, red circle avatar ── */
+.msg.assistant {
+  border-left: 0;
+  padding-left: 0;
+}
+
+/* ── Headings: tight and flat, no gloss ───────────────── */
+.home-title {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  text-shadow: none;
+}
+[data-theme='dark'] .home-title {
+  text-shadow: none;
+}
+.brand-name {
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }

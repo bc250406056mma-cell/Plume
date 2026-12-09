@@ -205,7 +205,7 @@ export default function App() {
     // mobile browser chrome (address bar) follows the app theme
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'dark' ? '#121316' : '#faf9fd');
+      ?.setAttribute('content', resolved === 'dark' ? '#0f1013' : '#ffffff');
   }, [theme, resolved]);
 
   // Interface language chosen in Settings → General.
@@ -505,7 +505,6 @@ export default function App() {
         );
 
         let lastErr: unknown = null;
-        let used: (typeof queue)[number] | null = null;
         // A provider whose account is broke fails all of its models the same
         // way — after the first 402, skip its remaining models for this send
         // so the queue reaches the free ones instead of ending on 402 too.
@@ -547,7 +546,6 @@ export default function App() {
             });
             lastErr = null;
             if (full !== '') {
-              used = cand;
               // It answered — whatever wall it had is over.
               wallAtRef.current.delete(cand.target.provider);
               break;
@@ -589,15 +587,6 @@ export default function App() {
         if (lastErr) throw lastErr;
 
         setThinking(false);
-        if (used && used !== queue[0]) {
-          // The first model was busy — say which one actually answered.
-          const note = `*ℹ️ ${queue[0].label} is busy — answered by ${used.label}.*\n\n`;
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId && !m.error ? { ...m, text: note + m.text } : m,
-            ),
-          );
-        }
         if (voiceOn && full.trim()) speak(full);
         // stream ended with no content at all
         if (full === '') {

@@ -1219,7 +1219,7 @@ export default function Settings({
               </div>
               <div className="settings-row">
                 <div className="settings-row-label">Fonts</div>
-                <div className="settings-row-value">DM Sans · Newsreader (bundled)</div>
+                <div className="settings-row-value">DM Sans (bundled)</div>
               </div>
             </>
           )}

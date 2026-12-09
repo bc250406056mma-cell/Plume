@@ -11,19 +11,35 @@ export type Conversation = {
 const KEY = 'plume-history';
 const MAX = 50;
 
+/** Older builds prepended a failover notice ("ℹ️ X is busy — answered by
+ *  Y") to replies. It is internal plumbing, never meant for the reader —
+ *  strip it from anything loaded off disk. */
+const FAILOVER_NOTE = /^\*ℹ️ .*? is busy — answered by .*?\.\*\n?/gm;
+
+const sanitize = (c: Conversation): Conversation => ({
+  ...c,
+  messages: c.messages.map((m) =>
+    typeof m.text === 'string'
+      ? { ...m, text: m.text.replace(FAILOVER_NOTE, '') }
+      : m,
+  ),
+});
+
 export const loadHistory = (): Conversation[] => {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return [];
     const list = JSON.parse(raw) as unknown;
     if (!Array.isArray(list)) return [];
-    return list.filter(
-      (c): c is Conversation =>
-        !!c &&
-        typeof (c as Conversation).id === 'string' &&
-        typeof (c as Conversation).title === 'string' &&
-        Array.isArray((c as Conversation).messages),
-    );
+    return list
+      .filter(
+        (c): c is Conversation =>
+          !!c &&
+          typeof (c as Conversation).id === 'string' &&
+          typeof (c as Conversation).title === 'string' &&
+          Array.isArray((c as Conversation).messages),
+      )
+      .map(sanitize);
   } catch {
     return [];
   }

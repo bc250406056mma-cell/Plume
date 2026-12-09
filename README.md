@@ -1,7 +1,7 @@
 # Plume
 
-A clean, minimal AI assistant interface — Claude-style design, built from the
-Figma "Plume Agent Interface" spec.
+A clean, minimal AI assistant interface — Opera Mini edition styling: flat zinc
+surfaces, hairline borders and a solid Opera-red accent.
 
 **Live:** https://plume-xi-sable.vercel.app/
 **Android APK:** https://github.com/bc250406056mma-cell/Plume/releases/download/android-latest/Plume.apk
@@ -11,7 +11,7 @@ Figma "Plume Agent Interface" spec.
 - **Web**: Vite + React 18 + TypeScript, zero UI frameworks — hand-rolled design system in `src/index.css`
 - **API**: `/api/*` handlers in `server/handlers.ts`, served by the Vite dev middleware locally and by Vercel functions (`api/*.ts`) in production — keys stay server-side
 - **Android**: Capacitor shell (`android/`) loads the live site; `.github/workflows/android.yml` builds the signed APK on every push
-- **Fonts**: DM Sans + Newsreader, bundled locally in `src/assets/fonts/` (no external CDN)
+- **Fonts**: DM Sans, bundled locally in `src/assets/fonts/` (no external CDN)
 
 ## Develop
 
@@ -24,8 +24,9 @@ npm run typecheck
 
 ## Design tokens
 
-Light canvas `#faf9f6`, sidebar `#f0eee7`, text `#292823`, accent terracotta
-`#c46645`, dark theme `#232220` / accent `#d4795a`. Full token set lives in
+Opera Mini edition: white canvas `#ffffff`, text `#18181b`, accent Opera red
+`#cc0f16` (hover `#b20b12`), hairline borders `#e4e4e7`; dark theme `#0f1013`
+with chrome `#141519` and accent tint `#ff7b7b`. Full token set lives in
 `src/index.css` under `:root` and `[data-theme="dark"]`.
 
 ## Features (design shell)
