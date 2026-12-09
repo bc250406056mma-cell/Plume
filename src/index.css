@@ -2866,3 +2866,64 @@ textarea {
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+
+/* ── Writing animation: typewriter caret + staggered reveal ──
+   The ghost span reserves the final size of the text so the
+   page never shifts while the greeting types itself in. */
+.home-title,
+.home-sub {
+  position: relative;
+}
+.type-ghost {
+  display: block;
+  visibility: hidden;
+}
+.type-live {
+  position: absolute;
+  inset: 0;
+}
+.type-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  margin-left: 3px;
+  background: var(--accent);
+  vertical-align: -0.1em;
+  animation: type-blink 0.85s steps(1, end) infinite;
+}
+@keyframes type-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.home.is-writing .home-badge,
+.home.is-writing .home-cards,
+.home.is-writing .home-composer {
+  animation: home-rise 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.home.is-writing .home-badge {
+  animation-delay: 0.02s;
+}
+.home.is-writing .home-cards {
+  animation-delay: 1.15s;
+}
+.home.is-writing .home-composer {
+  animation-delay: 1.3s;
+}
+@keyframes home-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .type-caret {
+    animation: none;
+  }
+  .home.is-writing .home-badge,
+  .home.is-writing .home-cards,
+  .home.is-writing .home-composer {
+    animation: none;
+  }
+}
