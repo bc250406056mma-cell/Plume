@@ -56,6 +56,9 @@ type Props = {
   onClearHistory: () => void;
   name: string;
   setName: (n: string) => void;
+  account: { name: string; email: string } | null;
+  onSignIn: () => void;
+  onSignOut: () => void;
   onExport: () => void;
   voiceOn: boolean;
   setVoiceOn: (v: boolean) => void;
@@ -152,6 +155,9 @@ export default function Settings({
   onClearHistory,
   name,
   setName,
+  account,
+  onSignIn,
+  onSignOut,
   onExport,
   voiceOn,
   setVoiceOn,
@@ -447,7 +453,9 @@ export default function Settings({
                       <span className="pill-ok">Free plan</span>
                     </div>
                     <div className="settings-profile-plan">
-                      Not signed in · chats stay in this browser
+                      {account
+                        ? `${account.email} · stored in this browser`
+                        : 'Not signed in · chats stay in this browser'}
                     </div>
                   </div>
                 </div>
@@ -472,6 +480,35 @@ export default function Settings({
                   <div className="settings-row-value">
                     Free · 50 model requests / day
                   </div>
+                </div>
+                <div className="settings-row">
+                  <div>
+                    <div className="settings-row-label">
+                      {account ? 'Session' : 'Sign in'}
+                    </div>
+                    <div className="settings-row-desc">
+                      {account
+                        ? 'Signed in on this device'
+                        : 'Attach chats and your name to an account'}
+                    </div>
+                  </div>
+                  {account ? (
+                    <button
+                      className="settings-btn"
+                      type="button"
+                      onClick={onSignOut}
+                    >
+                      Sign out
+                    </button>
+                  ) : (
+                    <button
+                      className="settings-btn"
+                      type="button"
+                      onClick={onSignIn}
+                    >
+                      Sign in
+                    </button>
+                  )}
                 </div>
               </div>
 

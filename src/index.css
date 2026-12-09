@@ -2977,3 +2977,204 @@ textarea {
   border-radius: 12px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
 }
+
+/* ── Auth: sign in / sign up ───────────────────────────────
+   Flat zinc card, hairline border, solid Opera-red CTA —
+   the same Opera Mini edition language as the rest of the app. */
+.auth {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: var(--page);
+}
+.auth-card {
+  width: 100%;
+  max-width: 384px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 26px 26px 22px;
+  box-shadow: var(--shadow-card);
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.auth-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+  margin: 0 0 6px;
+}
+.auth-sub {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin: 0 0 18px;
+}
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 3px;
+  margin-bottom: 18px;
+}
+.auth-tab {
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+.auth-tab:hover {
+  color: var(--text);
+}
+.auth-tab[aria-selected='true'] {
+  background: var(--bg-card);
+  color: var(--text);
+  font-weight: 600;
+  /* inset ring instead of a border — no 1px layout shift on switch */
+  box-shadow: inset 0 0 0 1px var(--border), var(--shadow-rail);
+}
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.auth-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.auth-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.auth-input-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-tertiary);
+  pointer-events: none;
+}
+.auth-input {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  padding: 10px 36px 10px 36px;
+  border-radius: 11px;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+.auth-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(204, 15, 22, 0.12);
+}
+.auth-input::placeholder {
+  color: var(--text-tertiary);
+}
+.auth-eye {
+  position: absolute;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  padding: 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.12s ease, background 0.12s ease;
+}
+.auth-eye:hover {
+  color: var(--text-secondary);
+  background: var(--bg-hover);
+}
+.auth-hint {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+  margin: -3px 0 0;
+}
+.auth-error {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--error);
+  background: var(--error-soft);
+  border: 1px solid var(--error-border);
+  border-radius: 10px;
+  padding: 8px 11px;
+}
+.auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--accent-edge);
+  background: var(--ink-btn);
+  color: var(--ink-btn-fg);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 11px 16px;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+  margin-top: 2px;
+}
+.auth-btn:hover:not(:disabled) {
+  background: var(--ink-btn-hover);
+}
+.auth-btn:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+.auth-guest {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.auth-guest:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+@media (max-width: 420px) {
+  .auth-card {
+    padding: 22px 18px 18px;
+    border-radius: 14px;
+  }
+}

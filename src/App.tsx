@@ -6,6 +6,7 @@ import Chat from './components/Chat';
 import Composer from './components/Composer';
 import SearchModal from './components/SearchModal';
 import Settings from './components/Settings';
+import Auth from './components/Auth';
 import { nextId, type Msg } from './data/mock';
 import {
   loadHistory,
@@ -24,6 +25,13 @@ import {
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
 import { personalizePrompt } from './personalize';
+import {
+  currentAccount,
+  enterGuest,
+  isGuest,
+  signOut as endSession,
+  type Account,
+} from './auth';
 import {
   friendlyError,
   isCreditsError,
@@ -93,6 +101,10 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [name, setName] = useState(() => localStorage.getItem('plume-name') ?? 'Guest');
+  // Local account session: signed-in account, or the guest flag. Neither →
+  // the sign in / sign up screen gates the app.
+  const [account, setAccount] = useState<Account | null>(() => currentAccount());
+  const [authed, setAuthed] = useState(() => !!account || isGuest());
   const [voiceOn, setVoiceOn] = useState(
     () => localStorage.getItem('plume-voice') === 'on',
   );
@@ -240,6 +252,28 @@ export default function App() {
     const trimmed = name.trim();
     localStorage.setItem('plume-name', trimmed || 'Guest');
   }, [name]);
+
+  // ── Auth gate ──────────────────────────────────────────────
+  const handleAuthed = (acc: Account) => {
+    setAccount(acc);
+    setAuthed(true);
+    setName(acc.name); // the effect above persists it as plume-name
+  };
+  const handleGuest = () => {
+    enterGuest();
+    setAuthed(true);
+  };
+  /** Settings → "Sign in": step back to the auth screen (app state stays). */
+  const openAuth = () => {
+    setSettingsOpen(false);
+    setAuthed(false);
+  };
+  const handleSignOut = () => {
+    endSession();
+    setAccount(null);
+    setAuthed(false);
+    setSettingsOpen(false);
+  };
 
   useEffect(() => {
     localStorage.setItem('plume-voice', voiceOn ? 'on' : 'off');
@@ -814,6 +848,10 @@ export default function App() {
     ? history.find((c) => c.id === activeConvId)?.title
     : undefined;
 
+  // Nothing signed in and no guest choice yet — show the auth screen.
+  // (App state above stays mounted, so returning from it loses no chats.)
+  if (!authed) return <Auth onAuthed={handleAuthed} onGuest={handleGuest} />;
+
   return (
     <div className="app">
       <Sidebar
@@ -938,6 +976,9 @@ export default function App() {
         onClearHistory={clearAllHistory}
         name={name}
         setName={setName}
+        account={account}
+        onSignIn={openAuth}
+        onSignOut={handleSignOut}
         onExport={exportChat}
         voiceOn={voiceOn}
         setVoiceOn={setVoiceOn}
