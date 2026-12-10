@@ -51,7 +51,10 @@ export default function Sidebar({
             <span className="brand-mark">
               <Feather style={{ width: 13, height: 13 }} />
             </span>
-            <span className="brand-name">Plume</span>
+            <span className="brand-text">
+              <span className="brand-name">Plume</span>
+              <span className="brand-edition">Opera Mini Edition</span>
+            </span>
           </div>
           <div className="sidebar-head-actions">
             <button

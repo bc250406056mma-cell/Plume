@@ -184,11 +184,9 @@ export default function Home({ onSend, name }: Props) {
     <div className={`home${typeFirst ? ' is-writing' : ''}`}>
       <div className="home-inner">
         <div className="home-head">
-          <div className="home-badge">
-            <span className="home-badge-icon">
-              <Feather />
-            </span>
-            <span>Plume Workspace</span>
+          {/* Reference hero: a red-10% tile carrying the feather */}
+          <div className="home-hero-chip" aria-hidden="true">
+            <Feather />
           </div>
           <h1 className="home-title" aria-label={phrase.title}>
             <span className="type-ghost" aria-hidden="true">

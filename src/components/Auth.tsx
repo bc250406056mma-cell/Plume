@@ -55,7 +55,10 @@ export default function Auth({ onAuthed, onGuest }: Props) {
           <span className="brand-mark">
             <Feather style={{ width: 14, height: 14 }} />
           </span>
-          <span className="brand-name">Plume</span>
+          <span className="brand-text">
+            <span className="brand-name">Plume</span>
+            <span className="brand-edition">Opera Mini Edition</span>
+          </span>
         </div>
 
         <h1 className="auth-title">

@@ -301,11 +301,11 @@ html.is-native {
     bottom: calc(var(--safe-bottom) + 12px);
   }
 
-  /* A tap focuses the composer: keep that ring calm instead of a red halo. */
+  /* A tap focuses the composer: the reference brightens the well
+     instead of drawing a red halo. */
   .composer:focus-within {
-    border-color: rgba(204, 15, 22, 0.34);
-    box-shadow: 0 10px 30px -26px rgba(38, 31, 23, 0.5),
-      0 0 0 2px rgba(204, 15, 22, 0.08);
+    border-color: var(--border-strong);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   }
 }
 
