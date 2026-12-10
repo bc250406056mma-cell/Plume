@@ -366,6 +366,21 @@ textarea {
   min-height: 0;
   min-width: calc(var(--sidebar-w) - 22px);
 }
+.account-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: calc(var(--sidebar-w) - 22px);
+  padding-right: 4px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.account-row:hover {
+  background: var(--bg-card);
+  border-color: var(--border);
+}
 .account {
   display: flex;
   align-items: center;
@@ -373,16 +388,30 @@ textarea {
   padding: 7px 8px;
   border-radius: 10px;
   cursor: pointer;
-  border: 1px solid transparent;
+  border: 0;
   background: transparent;
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   text-align: left;
-  min-width: calc(var(--sidebar-w) - 22px);
-  transition: background 0.12s ease, border-color 0.12s ease;
+  font: inherit;
+  color: inherit;
 }
-.account:hover {
-  background: var(--bg-card);
-  border-color: var(--border);
+/* The gear is its own target: Settings, not Account. */
+.account-settings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.account-settings:hover {
+  background: var(--bg-hover);
 }
 .account-avatar {
   width: 30px;
@@ -424,8 +453,11 @@ textarea {
   flex-shrink: 0;
   transition: color 0.12s ease;
 }
-.account:hover .account-gear {
+.account-row:hover .account-gear {
   color: var(--text-secondary);
+}
+.account-settings:hover .account-gear {
+  color: var(--text);
 }
 
 /* ── Header ────────────────────────────────────────────── */

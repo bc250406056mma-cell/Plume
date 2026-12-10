@@ -110,21 +110,33 @@ export default function Sidebar({
           )}
         </div>
 
-        <button
-          className="account"
-          type="button"
-          title="Account settings"
-          onClick={onProfile ?? onSettings}
-        >
-          <span className="account-avatar">
-            {name.trim().charAt(0).toUpperCase() || 'G'}
-          </span>
-          <span className="account-meta">
-            <span className="account-name">{name || 'Guest'}</span>
-            <span className="account-plan">Free plan</span>
-          </span>
-          <Settings className="account-gear" />
-        </button>
+        {/* Two targets, one row: the profile opens Account, the gear
+            opens Settings proper (they used to share one button). */}
+        <div className="account-row">
+          <button
+            className="account"
+            type="button"
+            title="Account"
+            onClick={onProfile ?? onSettings}
+          >
+            <span className="account-avatar">
+              {name.trim().charAt(0).toUpperCase() || 'G'}
+            </span>
+            <span className="account-meta">
+              <span className="account-name">{name || 'Guest'}</span>
+              <span className="account-plan">Free plan</span>
+            </span>
+          </button>
+          <button
+            className="account-settings"
+            type="button"
+            title="Settings"
+            aria-label="Settings"
+            onClick={onSettings}
+          >
+            <Settings className="account-gear" />
+          </button>
+        </div>
       </aside>
     </>
   );

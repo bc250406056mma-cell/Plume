@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Brain,
@@ -375,10 +375,25 @@ export default function Settings({
 
   // Opened with a target section (sidebar profile → Account): jump there —
   // on narrow screens straight to that section's screen, not the list.
+  // Opened without one (the gear) the dialog resumes the last section, but
+  // Account itself belongs to the profile row: falling back to General
+  // keeps the two entry points visibly distinct. The ref limits that
+  // fallback to the actual closed → open transition, so resizing the
+  // window while inside Account never kicks you out of it.
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!open || !openSection) return;
-    setSection(openSection);
-    if (isNarrow) setMobileView('section');
+    if (!open) {
+      wasOpen.current = false;
+      return;
+    }
+    if (openSection) {
+      setSection(openSection);
+      if (isNarrow) setMobileView('section');
+    } else if (!wasOpen.current && section === 'account') {
+      setSection('general');
+    }
+    wasOpen.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, openSection, isNarrow]);
 
   if (!open) return null;
