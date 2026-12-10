@@ -3223,31 +3223,6 @@ textarea {
    refresh.css (loaded after this file) carries the touch sizing.
    ════════════════════════════════════════════════════════════════ */
 
-/* ── Top load bar: the Opera Mini signature ────────────── */
-.opera-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 90;
-  pointer-events: none;
-}
-.opera-progress > i {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: #cc0f16;
-  transition: width 0.3s ease-out;
-}
-.opera-progress.is-load > i {
-  width: 68%;
-}
-.opera-progress.is-done > i {
-  width: 100%;
-  transition: width 0.18s ease-out;
-}
-
 /* ── Brand: name stacked over the edition label ────────── */
 .brand-text {
   display: flex;

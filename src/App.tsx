@@ -98,21 +98,6 @@ export default function App() {
   );
   const [messages, setMessages] = useState<Msg[]>([]);
   const [thinking, setThinking] = useState(false);
-  // Opera Mini load bar: fills to 68% while a reply is pending, flashes
-  // to full and resets when it lands — the reference's setLoadingBar.
-  const [loadBar, setLoadBar] = useState<'idle' | 'load' | 'done'>('idle');
-  useEffect(() => {
-    if (thinking) {
-      setLoadBar('load');
-      return;
-    }
-    setLoadBar((b) => (b === 'load' ? 'done' : b));
-  }, [thinking]);
-  useEffect(() => {
-    if (loadBar !== 'done') return;
-    const t = window.setTimeout(() => setLoadBar('idle'), 420);
-    return () => window.clearTimeout(t);
-  }, [loadBar]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -898,14 +883,6 @@ export default function App() {
 
   return (
     <div className="app">
-      <div
-        className={`opera-progress${
-          loadBar === 'load' ? ' is-load' : loadBar === 'done' ? ' is-done' : ''
-        }`}
-        aria-hidden="true"
-      >
-        <i />
-      </div>
       <Sidebar
         open={sidebarOpen}
         collapsed={sidebarCollapsed}
