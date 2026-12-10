@@ -74,7 +74,6 @@
   .home-cards {
     grid-template-columns: 1fr;
     gap: 8px;
-    max-width: 420px;
   }
   .home-card {
     flex-direction: row;
@@ -97,7 +96,7 @@
     line-height: 1.4;
   }
   .home-sub {
-    max-width: 34ch;
+    max-width: none;
   }
   .home-head {
     padding-bottom: 18px;

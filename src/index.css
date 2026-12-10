@@ -551,7 +551,6 @@ textarea {
 }
 .home-inner {
   width: 100%;
-  max-width: 720px;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -609,7 +608,7 @@ textarea {
   font-size: 14.5px;
   color: var(--text-secondary);
   margin: 0 0 28px;
-  max-width: 440px;
+  max-width: none;
   /* the greeting wraps to two lines — reserve it so one-line quotes
      don't yank the cards up mid-rotation */
   min-height: 44px;
@@ -619,7 +618,6 @@ textarea {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
-  max-width: 640px;
   text-align: left;
 }
 .home-card {
@@ -676,7 +674,6 @@ textarea {
 /* ── Composer ──────────────────────────────────────────── */
 .composer {
   width: 100%;
-  max-width: 720px;
   background: var(--bg-card);
   border: 1px solid var(--composer-border);
   border-radius: 22px;
@@ -901,8 +898,7 @@ textarea {
   padding: 16px 24px 16px;
 }
 .chat-inner {
-  max-width: 720px;
-  margin: 0 auto;
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -1301,13 +1297,13 @@ textarea {
   background: linear-gradient(to top, var(--bg-primary) 75%, transparent);
 }
 .chat-footer .composer {
-  max-width: 720px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 .chat-footer .disclaimer {
-  max-width: 720px;
-  margin-left: auto;
-  margin-right: auto;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 /* ── Search modal ──────────────────────────────────────── */
@@ -1537,7 +1533,7 @@ textarea {
   position: relative;
 }
 .settings-content > * {
-  max-width: 640px;
+  max-width: none;
 }
 .settings-heading {
   font-size: 17px;
@@ -3029,7 +3025,7 @@ textarea {
 }
 .auth-card {
   width: 100%;
-  max-width: 384px;
+  max-width: 100%;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 16px;
