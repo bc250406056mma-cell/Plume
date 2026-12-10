@@ -23,6 +23,7 @@ import {
   loadNineRouterModels,
   loadFreeModelModels,
   loadOpenCodeModels,
+  type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
 import { personalizePrompt } from './personalize';
@@ -194,6 +195,28 @@ export default function App() {
     sticky: boolean;
   } | null>(null);
   const installingRef = useRef(false);
+
+  // ---- picked model (composer pop-up); null = Auto ----
+  const [picked, setPicked] = useState<ModelInfo | null>(() => {
+    try {
+      const raw = localStorage.getItem('plume-picked-model');
+      const m = raw ? (JSON.parse(raw) as ModelInfo) : null;
+      return m && typeof m.id === 'string' && typeof m.provider === 'string'
+        ? m
+        : null;
+    } catch {
+      return null;
+    }
+  });
+  const pickModel = (m: ModelInfo | null) => {
+    setPicked(m);
+    try {
+      if (m) localStorage.setItem('plume-picked-model', JSON.stringify(m));
+      else localStorage.removeItem('plume-picked-model');
+    } catch {
+      /* storage unavailable — the pick just won't persist */
+    }
+  };
 
   // ---- chat history: real saved conversations (sidebar + search) ----
   const [history, setHistory] = useState<Conversation[]>(() => loadHistory());
@@ -548,7 +571,7 @@ export default function App() {
           loadOpenCodeModels(),
         ]);
         // Best-first queue: Auto default → gateway → free list.
-        const candidates = buildChatCandidates(null, all, free);
+        const candidates = buildChatCandidates(picked, all, free);
         const key = (c: { target: { provider: string; id: string } }) =>
           `${c.target.provider}/${c.target.id}`;
         // "No limited select": a model that failed in the last minute goes to
@@ -936,9 +959,12 @@ export default function App() {
               {inChat ? (activeTitle ?? 'New chat') : sidebarCollapsed ? 'Plume' : ''}
             </span>
             {inChat && (
-              <span className="topbar-pill" title="Auto model routing">
+              <span
+                className="topbar-pill"
+                title={picked ? 'Picked model' : 'Auto model routing'}
+              >
                 <span className="topbar-pill-dot" />
-                Auto
+                {picked ? picked.name : 'Auto'}
               </span>
             )}
           </div>
@@ -981,14 +1007,24 @@ export default function App() {
           <>
             <Chat messages={messages} thinking={thinking} />
             <div className="chat-footer">
-              <Composer onSend={send} placeholder="Follow up…" />
+              <Composer
+                onSend={send}
+                placeholder="Follow up…"
+                model={picked}
+                onPickModel={pickModel}
+              />
               <div className="disclaimer">
                 Plume can make mistakes. Check important information.
               </div>
             </div>
           </>
         ) : (
-          <Home onSend={send} name={name} />
+          <Home
+            onSend={send}
+            name={name}
+            model={picked}
+            onPickModel={pickModel}
+          />
         )}
       </div>
 

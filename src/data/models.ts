@@ -611,6 +611,41 @@ export function clientKeyHeader(id: ClientKeyId): Record<string, string> {
   return k ? { 'x-plume-key': k } : {};
 }
 
+export type ModelGroup = {
+  id: string;
+  label: string;
+  models: ModelInfo[];
+};
+
+/**
+ * Models the composer's picker lists, cheapest provider first. Every group is
+ * loaded through its cached loader, so opening the picker twice costs one
+ * round trip per provider at most. Empty groups are dropped.
+ */
+export async function loadPickerGroups(): Promise<ModelGroup[]> {
+  const [fm, oc, nine, all, free] = await Promise.all([
+    loadFreeModelModels(),
+    loadOpenCodeModels(),
+    loadNineRouterModels(),
+    loadModels(),
+    loadFreeModels(),
+  ]);
+  const groups: ModelGroup[] = [];
+  const add = (id: string, label: string, models: ModelInfo[]) => {
+    if (models.length) groups.push({ id, label, models });
+  };
+  add('freemodel', 'FreeModel', fm);
+  add('opencode', 'OpenCode', oc);
+  add('9router', '9Router', nine);
+  add(
+    'ollama-cloud',
+    'Ollama Cloud',
+    all.filter((m) => m.provider === 'ollama-cloud'),
+  );
+  add('openrouter', 'OpenRouter free', free.map(freeToModelInfo));
+  return groups;
+}
+
 export function formatContext(n?: number): string {
   if (!n) return '';
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}M`;

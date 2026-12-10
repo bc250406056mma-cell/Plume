@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Code2, Feather, Lightbulb, PenLine } from 'lucide-react';
 import Composer from './Composer';
 import type { Attachment } from '../api';
+import type { ModelInfo } from '../data/models';
 
 /* ── Writing animation + daily quotes ─────────────────────
    The greeting types itself out on first paint, then the
@@ -55,6 +56,8 @@ function useTypewriter(text: string, speed: number, delay: number, animate: bool
 type Props = {
   onSend: (text: string, attachments?: Attachment[]) => void;
   name?: string;
+  model?: ModelInfo | null;
+  onPickModel?: (model: ModelInfo | null) => void;
 };
 
 const QUICK_CARDS = [
@@ -132,7 +135,7 @@ const buildPhrases = (greeting: Phrase): Phrase[] => {
   return [greeting, ...timed.slice(0, 2), ...rest.slice(0, 4)];
 };
 
-export default function Home({ onSend, name }: Props) {
+export default function Home({ onSend, name, model, onPickModel }: Props) {
   const [prefill, setPrefill] = useState<{ text: string; key: number } | null>(null);
   const first = name?.trim();
   const showName = first && first.toLowerCase() !== 'guest';
@@ -239,7 +242,13 @@ export default function Home({ onSend, name }: Props) {
         </div>
 
         <div className="home-composer">
-          <Composer onSend={onSend} autoFocus prefill={prefill} />
+          <Composer
+            onSend={onSend}
+            autoFocus
+            prefill={prefill}
+            model={model}
+            onPickModel={onPickModel}
+          />
           <div className="disclaimer">
             Plume can make mistakes. Check important information.
           </div>

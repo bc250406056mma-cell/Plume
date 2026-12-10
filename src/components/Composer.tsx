@@ -1,12 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Mic, Paperclip, Square, X } from 'lucide-react';
+import {
+  ArrowUp,
+  Box,
+  Check,
+  ChevronDown,
+  Feather,
+  Globe,
+  Mic,
+  Paperclip,
+  Router,
+  Sparkles,
+  Square,
+  Terminal,
+  X,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type { Attachment } from '../api';
+import { loadPickerGroups, type ModelGroup, type ModelInfo } from '../data/models';
 
 type Props = {
   onSend: (text: string, attachments: Attachment[]) => void;
   placeholder?: string;
   autoFocus?: boolean;
   prefill?: { text: string; key: number } | null;
+  /** Picked model; null means Auto. */
+  model?: ModelInfo | null;
+  onPickModel?: (model: ModelInfo | null) => void;
 };
 
 type MicState = 'idle' | 'recording' | 'transcribing';
@@ -46,6 +65,15 @@ const shrinkImage = (data: string, bytes: number): Promise<string> =>
     img.src = data;
   });
 
+/** One small icon per provider group in the model pop-up. */
+const GROUP_ICON: Record<string, LucideIcon> = {
+  freemodel: Feather,
+  opencode: Terminal,
+  '9router': Router,
+  'ollama-cloud': Box,
+  openrouter: Globe,
+};
+
 /** Settings → General: "Send with Enter" (on unless switched off). */
 const enterSends = (): boolean => {
   try {
@@ -55,15 +83,57 @@ const enterSends = (): boolean => {
   }
 };
 
-export default function Composer({ onSend, placeholder, autoFocus, prefill }: Props) {
+export default function Composer({
+  onSend,
+  placeholder,
+  autoFocus,
+  prefill,
+  model = null,
+  onPickModel,
+}: Props) {
   const [value, setValue] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
   const [mic, setMic] = useState<MicState>('idle');
   const [micError, setMicError] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [groups, setGroups] = useState<ModelGroup[] | null>(null);
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const pickRef = useRef<HTMLDivElement>(null);
+
+  // Close the model pop-up on an outside click or Escape.
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!pickRef.current?.contains(e.target as Node)) setPickerOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPickerOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [pickerOpen]);
+
+  const togglePicker = () => {
+    const next = !pickerOpen;
+    setPickerOpen(next);
+    if (next && groups === null)
+      void loadPickerGroups().then(setGroups);
+  };
+
+  const choose = (m: ModelInfo | null) => {
+    onPickModel?.(m);
+    setPickerOpen(false);
+  };
+
+  const isPicked = (m: ModelInfo) =>
+    model?.provider === m.provider && model?.id === m.id;
 
   useEffect(() => {
     // Touch devices: no focus ring and no keyboard until the user taps.
@@ -282,9 +352,75 @@ export default function Composer({ onSend, placeholder, autoFocus, prefill }: Pr
         >
           {mic === 'recording' ? <Square /> : <Mic />}
         </button>
-        <div className="model-chip" title="Auto — picks the best free model">
-          <span className="model-chip-dot" />
-          Auto
+        <div className="model-pick" ref={pickRef}>
+          <button
+            className={`model-chip${pickerOpen ? ' open' : ''}`}
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={pickerOpen}
+            title={
+              model ? `${model.name} — click to change` : 'Auto — picks the best free model'
+            }
+            onClick={togglePicker}
+          >
+            <span className="model-chip-dot" />
+            <span className="model-chip-name">{model ? model.name : 'Auto'}</span>
+            <ChevronDown className="model-chip-caret" />
+          </button>
+          {pickerOpen && (
+            <div className="model-pop" role="listbox" aria-label="Choose a model">
+              <button
+                className={`model-pop-item${model ? '' : ' on'}`}
+                type="button"
+                role="option"
+                aria-selected={!model}
+                onClick={() => choose(null)}
+              >
+                <span className="model-pop-ico">
+                  <Sparkles />
+                </span>
+                <span className="model-pop-text">
+                  <span className="model-pop-name">Auto</span>
+                  <span className="model-pop-sub">Picks the best free model</span>
+                </span>
+                {!model && <Check className="model-pop-check" />}
+              </button>
+              {groups === null && <div className="model-pop-note">Loading models…</div>}
+              {groups?.length === 0 && (
+                <div className="model-pop-note">No models available right now.</div>
+              )}
+              {groups?.map((g) => {
+                const Icon = GROUP_ICON[g.id] ?? Sparkles;
+                return (
+                  <div className="model-pop-group" key={g.id}>
+                    <div className="model-pop-label">{g.label}</div>
+                    {g.models.map((m) => {
+                      const on = isPicked(m);
+                      return (
+                        <button
+                          key={`${g.id}/${m.id}`}
+                          className={`model-pop-item${on ? ' on' : ''}`}
+                          type="button"
+                          role="option"
+                          aria-selected={on}
+                          onClick={() => choose(m)}
+                        >
+                          <span className="model-pop-ico">
+                            <Icon />
+                          </span>
+                          <span className="model-pop-text">
+                            <span className="model-pop-name">{m.name}</span>
+                            <span className="model-pop-sub">{m.providerName}</span>
+                          </span>
+                          {on && <Check className="model-pop-check" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
         <div className="composer-right">
           {enterSends() && (value.trim().length > 0 || files.length > 0) && (
