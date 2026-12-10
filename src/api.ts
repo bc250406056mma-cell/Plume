@@ -204,6 +204,8 @@ export function friendlyError(err: unknown): string {
     return '⚠ Server has no Ollama key — set OLLAMA_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
   if (/OPENCODE_API_KEY missing/i.test(raw))
     return '⚠ Server has no OpenCode key — set OPENCODE_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
+  if (/FREEMODEL_API_KEY missing/i.test(raw))
+    return '⚠ Server has no FreeModel key — set FREEMODEL_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
   if (/NINE_ROUTER_API_KEY missing/i.test(raw))
     return '⚠ Server has no 9Router key — set NINE_ROUTER_API_KEY in .env (local) or in Vercel → Settings → Environment Variables, then redeploy.';
   if (/NINE_ROUTER:|No active credentials/i.test(raw))

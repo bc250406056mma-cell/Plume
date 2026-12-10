@@ -21,6 +21,7 @@ import {
   loadFreeModels,
   loadModels,
   loadNineRouterModels,
+  loadFreeModelModels,
   loadOpenCodeModels,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
@@ -543,6 +544,7 @@ export default function App() {
           loadModels(),
           loadFreeModels(),
           loadNineRouterModels(), // fills the cache the candidate queue reads
+          loadFreeModelModels(),
           loadOpenCodeModels(),
         ]);
         // Best-first queue: Auto default → gateway → free list.

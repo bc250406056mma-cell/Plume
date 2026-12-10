@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   handleChat,
+  handleFreeModelModels,
   handleNineRouterModels,
   handleOpenCodeModels,
   handleStt,
@@ -61,6 +62,11 @@ export default defineConfig(({ mode }) => {
   const openrouter = env.OPENROUTER_API_KEY ?? '';
   const ollama = env.OLLAMA_API_KEY ?? '';
   const opencode = env.OPENCODE_API_KEY ?? '';
+  const freemodel =
+    env.FREEMODEL_API_KEY ??
+    env.FREEMODEL_API_KEY_DEFAULT ??
+    env.FREEMODEL_API_KEY_FREE_TIER ??
+    '';
   const nineRouter = env.NINE_ROUTER_API_KEY ?? '';
   const nineRouterUrl = env.NINE_ROUTER_URL ?? '';
   const elevenlabs = env.ELEVENLABS_API_KEY ?? '';
@@ -77,6 +83,7 @@ export default defineConfig(({ mode }) => {
               openrouter,
               ollama,
               opencode,
+              freemodel,
               nineRouter,
               nineRouterUrl,
             }),
@@ -93,6 +100,12 @@ export default defineConfig(({ mode }) => {
           method: 'GET',
           key: opencode,
           run: (req, res) => handleOpenCodeModels(req, res, opencode),
+        },
+        {
+          path: '/api/freemodel-models',
+          method: 'GET',
+          key: freemodel,
+          run: (req, res) => handleFreeModelModels(req, res, freemodel),
         },
         { path: '/api/stt', method: 'POST', key: elevenlabs, run: handleStt },
         { path: '/api/voices', method: 'GET', key: elevenlabs, run: handleVoices },

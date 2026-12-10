@@ -124,15 +124,21 @@ export const SUGGESTED_MODELS = [
   'deepseek-v3',
 ];
 
-/** Known-good default: free tier, chat-capable, verified working. */
-export const DEFAULT_FREE_MODEL = 'nvidia/nemotron-3.5-lightning:free';
+/** Known-good default: FreeModel's free Claude model, verified live. */
+export const DEFAULT_FREE_MODEL = 'claude-haiku-5.5';
 
 export const DEFAULT_MODEL_INFO: ModelInfo = {
   id: DEFAULT_FREE_MODEL,
-  name: 'Nemotron 3.5 Lightning (free)',
-  provider: 'openrouter',
-  providerName: 'OpenRouter',
-  description: 'Fast free model — works with the free-tier key',
+  name: 'Claude Haiku 5.5',
+  provider: 'freemodel',
+  providerName: 'FreeModel',
+  description: 'Free Claude model on the fm_ key — verified working',
+};
+
+/** Provider + id Auto sends to first when no model is picked. */
+export const DEFAULT_CHAT_TARGET: ChatTarget = {
+  provider: 'freemodel',
+  id: DEFAULT_FREE_MODEL,
 };
 
 export type FreeModel = {
@@ -306,8 +312,75 @@ export async function loadNineRouterModels(): Promise<ModelInfo[]> {
   return nineRouterInflight;
 }
 
+// --- FreeModel (OpenAI-compatible gateway) --------------------------------
+
+export const FREEMODEL_PROVIDER_ID = 'freemodel';
+export const FREEMODEL_PROVIDER_NAME = 'FreeModel';
+
+type RawFreeModelModel = {
+  id: string;
+  name?: string;
+  description?: string;
+  context?: number;
+  output?: number;
+  reasoning?: boolean;
+  toolCall?: boolean;
+  attachment?: boolean;
+};
+
+type FreeModelModelsResponse = {
+  ready?: boolean;
+  reason?: string;
+  models?: RawFreeModelModel[];
+};
+
+let freemodelCache: ModelInfo[] | null = null;
+let freemodelInflight: Promise<ModelInfo[]> | null = null;
+
+/**
+ * Chat models from FreeModel (freemodel.in), proxied through
+ * /api/freemodel-models so FREEMODEL_API_KEY never reaches the browser.
+ * Empty list when the server has no key — Auto simply skips the group.
+ */
+export async function loadFreeModelModels(): Promise<ModelInfo[]> {
+  if (freemodelCache) return freemodelCache;
+  if (freemodelInflight) return freemodelInflight;
+
+  freemodelInflight = (async () => {
+    try {
+      const res = await fetch('/api/freemodel-models', {
+        headers: clientKeyHeader('freemodel'),
+      });
+      if (!res.ok) return [];
+      const payload = (await res.json()) as FreeModelModelsResponse;
+      if (!payload.ready || !Array.isArray(payload.models)) return [];
+      freemodelCache = payload.models
+        .filter((m) => m.id)
+        .map((m) => ({
+          id: m.id,
+          name: m.name || m.id,
+          description: m.description,
+          provider: FREEMODEL_PROVIDER_ID,
+          providerName: FREEMODEL_PROVIDER_NAME,
+          context: m.context,
+          output: m.output,
+          reasoning: m.reasoning,
+          toolCall: m.toolCall,
+          attachment: m.attachment,
+        }));
+      return freemodelCache;
+    } catch {
+      return [];
+    } finally {
+      freemodelInflight = null;
+    }
+  })();
+
+  return freemodelInflight;
+}
+
 export type ChatTarget = {
-  provider: 'openrouter' | 'ollama' | 'opencode' | '9router';
+  provider: 'openrouter' | 'ollama' | 'opencode' | 'freemodel' | '9router';
   id: string;
 };
 
@@ -320,11 +393,12 @@ export function resolveModelTarget(
   m: ModelInfo | null,
   all: ModelInfo[],
 ): ChatTarget {
-  if (!m) return { provider: 'openrouter', id: DEFAULT_FREE_MODEL };
+  if (!m) return DEFAULT_CHAT_TARGET;
   if (m.provider === 'openrouter') return { provider: 'openrouter', id: m.id };
   if (m.provider === 'ollama-cloud')
     return { provider: 'ollama', id: m.id };
   if (m.provider === 'opencode') return { provider: 'opencode', id: m.id };
+  if (m.provider === 'freemodel') return { provider: 'freemodel', id: m.id };
   if (m.provider === '9router') return { provider: '9router', id: m.id };
   const exact = `${m.provider}/${m.id}`;
   const hit =
@@ -332,7 +406,9 @@ export function resolveModelTarget(
     all.find(
       (x) => x.provider === 'openrouter' && x.id.endsWith(`/${m.id}`),
     );
-  return { provider: 'openrouter', id: hit?.id ?? DEFAULT_FREE_MODEL };
+  return hit
+    ? { provider: 'openrouter', id: hit.id }
+    : DEFAULT_CHAT_TARGET;
 }
 
 export type ChatCandidate = {
@@ -380,9 +456,15 @@ export function buildChatCandidates(
   };
 
   if (picked) add(resolveModelTarget(picked, all), picked.name, true, picked.attachment);
-  // The local 9Router gateway leads the fallbacks: it costs nothing, and its
-  // verified-free ids go first because the gateway's own catalog lags behind
-  // what its router actually serves.
+  // FreeModel's free plan leads the queue: these ids answered live and cost
+  // nothing, so a normal send never waits on a provider that is out of
+  // credits, has no plan, or is not running.
+  add(DEFAULT_CHAT_TARGET, DEFAULT_MODEL_INFO.name);
+  for (const m of freemodelCache ?? [])
+    add({ provider: 'freemodel', id: m.id }, m.name, false, m.attachment);
+  // The local 9Router gateway is next: it costs nothing, and its verified-free
+  // ids go first because the gateway's own catalog lags behind what its
+  // router actually serves.
   if (nineRouterCache) {
     for (const id of NINE_ROUTER_KNOWN_GOOD)
       add({ provider: '9router', id }, id);
@@ -400,7 +482,7 @@ export function buildChatCandidates(
   for (const m of all)
     if (m.provider === 'ollama-cloud')
       add({ provider: 'ollama', id: m.id }, m.name, false, m.attachment);
-  add({ provider: 'openrouter', id: DEFAULT_FREE_MODEL }, DEFAULT_MODEL_INFO.name);
+  add(DEFAULT_CHAT_TARGET, DEFAULT_MODEL_INFO.name);
   for (const f of free) add({ provider: 'openrouter', id: f.id }, f.name);
   return out;
 }
@@ -410,13 +492,14 @@ export function buildChatCandidates(
 const CLIENT_KEYS_STORE = 'plume-provider-keys';
 const HIDDEN_GROUPS_STORE = 'plume-hidden-groups';
 
-export type ClientKeyId = 'openrouter' | 'ollama' | 'opencode' | 'nineRouter';
+export type ClientKeyId = 'openrouter' | 'ollama' | 'opencode' | 'freemodel' | 'nineRouter';
 
 /** The ModelInfo.provider value each client key feeds. */
 export const CLIENT_KEY_PROVIDERS: Record<ClientKeyId, string> = {
   openrouter: 'openrouter',
   ollama: 'ollama-cloud',
   opencode: 'opencode',
+  freemodel: 'freemodel',
   nineRouter: '9router',
 };
 
@@ -441,6 +524,13 @@ export const PROVIDER_GROUPS: {
     label: 'OpenCode',
     desc: '84 chat models on your key',
     placeholder: 'oc_sk_…',
+  },
+  {
+    id: 'freemodel',
+    provider: 'freemodel',
+    label: 'FreeModel',
+    desc: 'One fm_ key — 5 free models, no card',
+    placeholder: 'fm_…',
   },
   {
     id: 'ollama',

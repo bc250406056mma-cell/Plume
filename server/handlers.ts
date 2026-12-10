@@ -11,6 +11,10 @@ const OPENROUTER_URL = 'https://openrouter.ai/api/v1/chat/completions';
 const OLLAMA_URL = 'https://ollama.com/v1/chat/completions';
 const OPENCODE_URL = 'https://opencode.ai/inference/v1/chat/completions';
 const OPENCODE_MODELS_URL = 'https://opencode.ai/inference/v1/models';
+/** FreeModel — OpenAI-compatible gateway, keys start with `fm_`. */
+const FREEMODEL_BASE_URL = 'https://freemodel.in/v1';
+const FREEMODEL_URL = `${FREEMODEL_BASE_URL}/chat/completions`;
+const FREEMODEL_MODELS_URL = `${FREEMODEL_BASE_URL}/models`;
 /** Local 9Router gateway — overridable for a tunnel / remote instance. */
 const NINE_ROUTER_DEFAULT_URL = 'http://127.0.0.1:20128';
 
@@ -19,6 +23,7 @@ export type ChatKeys = {
   openrouter?: string;
   ollama?: string;
   opencode?: string;
+  freemodel?: string;
   nineRouter?: string;
   nineRouterUrl?: string;
 };
@@ -132,7 +137,7 @@ function guard(req: IncomingMessage, res: ServerResponse): {
   return { ctrl, done: () => req.off('close', onClose) };
 }
 
-/** POST /api/chat → OpenRouter, Ollama Cloud, OpenCode or 9Router (SSE piped through). */
+/** POST /api/chat → OpenRouter, Ollama Cloud, OpenCode, FreeModel or 9Router (SSE piped through). */
 export async function handleChat(
   req: IncomingMessage,
   res: ServerResponse,
@@ -155,6 +160,7 @@ export async function handleChat(
   const provider =
     payload.provider === 'ollama' ||
     payload.provider === 'opencode' ||
+    payload.provider === 'freemodel' ||
     payload.provider === '9router'
       ? payload.provider
       : 'openrouter';
@@ -164,7 +170,9 @@ export async function handleChat(
       ? { url: OLLAMA_URL, key: keys.ollama, label: 'OLLAMA' }
       : provider === 'opencode'
         ? { url: OPENCODE_URL, key: keys.opencode, label: 'OPENCODE' }
-        : provider === '9router'
+        : provider === 'freemodel'
+          ? { url: FREEMODEL_URL, key: keys.freemodel, label: 'FREEMODEL' }
+          : provider === '9router'
           ? {
               url: `${nineBase}/v1/chat/completions`,
               key: keys.nineRouter,
@@ -178,9 +186,11 @@ export async function handleChat(
       ? 'ollama'
       : provider === 'opencode'
         ? 'opencode'
-        : provider === '9router'
-          ? 'nineRouter'
-          : 'openrouter'
+        : provider === 'freemodel'
+          ? 'freemodel'
+          : provider === '9router'
+            ? 'nineRouter'
+            : 'openrouter'
   ];
   if (ownKey) target.key = ownKey;
   if (!target.key) {
@@ -406,6 +416,99 @@ export async function handleOpenCodeModels(
 
     const body = { ready: true, reason: '', models };
     opencodeModelsCache = { at: Date.now(), body };
+    json(res, 200, body);
+  } catch {
+    if (ctrl.signal.aborted) return;
+    json(res, 200, { ready: false, reason: 'network_error', models: [] });
+  } finally {
+    done();
+  }
+}
+
+/** GET /api/freemodel-models → FreeModel catalogue (key stays server-side). */
+const FREEMODEL_MODELS_TTL_MS = 10 * 60 * 1000;
+let freemodelModelsCache: { at: number; key: string; body: unknown } | null = null;
+
+export async function handleFreeModelModels(
+  req: IncomingMessage,
+  res: ServerResponse,
+  freemodelKey: string,
+): Promise<void> {
+  const key = clientKey(req) || freemodelKey;
+  if (!key) {
+    json(res, 200, { ready: false, reason: 'no_key', models: [] });
+    return;
+  }
+  if (
+    freemodelModelsCache &&
+    freemodelModelsCache.key === key &&
+    Date.now() - freemodelModelsCache.at < FREEMODEL_MODELS_TTL_MS
+  ) {
+    json(res, 200, freemodelModelsCache.body);
+    return;
+  }
+
+  const { ctrl, done } = guard(req, res);
+  try {
+    const upstream = await fetch(FREEMODEL_MODELS_URL, {
+      headers: { Authorization: `Bearer ${key}` },
+      signal: ctrl.signal,
+    });
+    const text = await upstream.text().catch(() => '');
+    if (!upstream.ok) {
+      // A key without the models:read scope, or a paused key — hide the group
+      // instead of showing a broken one; the client falls back silently.
+      json(res, 200, {
+        ready: false,
+        reason: upstream.status === 401 ? 'bad_key' : 'upstream_error',
+        models: [],
+      });
+      return;
+    }
+    let parsed: { data?: unknown[] } = {};
+    try {
+      parsed = JSON.parse(text || '{}');
+    } catch {
+      /* ignore */
+    }
+    const models = (Array.isArray(parsed.data) ? parsed.data : [])
+      .map((m) => {
+        const r = (m ?? {}) as Record<string, unknown>;
+        const id = String(r.id ?? '');
+        const caps = Array.isArray(r.capabilities) ? (r.capabilities as unknown[]) : [];
+        const vision = (k: unknown) => Array.isArray(k) && k.includes('image');
+        const ctx =
+          typeof r.context_window === 'number'
+            ? r.context_window
+            : typeof r.context_length === 'number'
+              ? r.context_length
+              : undefined;
+        // The catalogue also lists embedding and image entries; only chat
+        // models belong in the picker. Ids with no type are kept.
+        const type = String(r.type ?? r.modality ?? '');
+        const chat = !type || /chat|text/i.test(type);
+        return {
+          id,
+          name: String(r.name ?? id),
+          description: typeof r.description === 'string' ? r.description : undefined,
+          // 0 means "not stated" in FreeModel's catalogue, not an empty window.
+          context: ctx && ctx > 0 ? ctx : undefined,
+          output: typeof r.max_output_tokens === 'number' ? r.max_output_tokens : undefined,
+          reasoning: r.reasoning === true || caps.includes('reasoning'),
+          toolCall: r.tools === true || caps.includes('tools'),
+          attachment:
+            r.supports_vision === true ||
+            vision(r.input_modalities) ||
+            vision(r.modalities) ||
+            r.vision === true,
+          chat,
+        };
+      })
+      .filter((m) => m.id && m.chat)
+      .map(({ chat: _chat, ...m }) => m);
+
+    const body = { ready: true, reason: '', models };
+    freemodelModelsCache = { at: Date.now(), key, body };
     json(res, 200, body);
   } catch {
     if (ctrl.signal.aborted) return;

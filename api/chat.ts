@@ -20,6 +20,10 @@ export default async function handler(
       openrouter: process.env.OPENROUTER_API_KEY,
       ollama: process.env.OLLAMA_API_KEY,
       opencode: process.env.OPENCODE_API_KEY,
+      freemodel:
+        process.env.FREEMODEL_API_KEY ??
+        process.env.FREEMODEL_API_KEY_DEFAULT ??
+        process.env.FREEMODEL_API_KEY_FREE_TIER,
       nineRouter: process.env.NINE_ROUTER_API_KEY,
       nineRouterUrl: process.env.NINE_ROUTER_URL,
     });

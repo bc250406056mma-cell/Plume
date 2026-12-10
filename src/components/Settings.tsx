@@ -98,6 +98,7 @@ export type SectionId = (typeof SECTIONS)[number]['id'];
 const GROUP_ICONS: Record<string, LucideIcon> = {
   '9router': Router,
   opencode: Terminal,
+  freemodel: Sparkles,
   'ollama-cloud': Cloud,
   openrouter: Shuffle,
 };
@@ -1281,8 +1282,74 @@ export default function Settings({
                 </div>
               </div>
               <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">FreeModel</div>
+                  <div className="settings-row-desc">
+                    OpenAI-compatible gateway on an fm_ key — its chat models
+                    join Auto’s queue
+                  </div>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">9Router</div>
+                  <div className="settings-row-desc">
+                    Local gateway on port 20128 — 970 models, free
+                  </div>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">OpenRouter</div>
+                  <div className="settings-row-desc">
+                    Free model list — 50 requests / day
+                  </div>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div>
+                  <div className="settings-row-label">Voice</div>
+                  <div className="settings-row-desc">
+                    ElevenLabs neural voices when a key is set — your device
+                    voice otherwise
+                  </div>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div className="settings-row-label">Accounts</div>
+                <div className="settings-row-value">This browser only</div>
+              </div>
+              <div className="settings-row">
+                <div className="settings-row-label">Built with</div>
+                <div className="settings-row-value">React 18 · Vite · TypeScript</div>
+              </div>
+              <div className="settings-row">
                 <div className="settings-row-label">Fonts</div>
                 <div className="settings-row-value">DM Sans (bundled)</div>
+              </div>
+              <div className="settings-row">
+                <div className="settings-row-label">Live site</div>
+                <div className="settings-row-value">
+                  <a
+                    href="https://plume-xi-sable.vercel.app/"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    plume-xi-sable.vercel.app
+                  </a>
+                </div>
+              </div>
+              <div className="settings-row">
+                <div className="settings-row-label">Source code</div>
+                <div className="settings-row-value">
+                  <a
+                    href="https://github.com/bc250406056mma-cell/Plume"
+                    target="_blank"
+                    rel="noreferrer noopener"
+                  >
+                    GitHub — bc250406056mma-cell/Plume
+                  </a>
+                </div>
               </div>
             </>
           )}
