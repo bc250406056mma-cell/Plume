@@ -3442,6 +3442,18 @@ button.model-chip {
   font-size: 12px;
   color: var(--text-tertiary);
 }
+/* The picker now sits inside the input bar, left of the mic. */
+.composer-right .model-pick {
+  margin-right: 2px;
+}
+.composer-right .model-chip {
+  margin-left: 0;
+  max-width: 150px;
+}
+.composer-right .model-pop {
+  left: auto;
+  right: 0;
+}
 /* Narrow screens: anchor the pop-up to the whole input box so it can
    never run off the right edge. */
 @media (max-width: 560px) {

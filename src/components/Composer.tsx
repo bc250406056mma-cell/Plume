@@ -342,6 +342,82 @@ export default function Composer({
             <Paperclip />
           </button>
           <div className="composer-right">
+            <div className="model-pick" ref={pickRef}>
+              <button
+                className={`model-chip${pickerOpen ? ' open' : ''}`}
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded={pickerOpen}
+                title={
+                  model
+                    ? `${model.name} — click to change`
+                    : 'Auto — picks the best free model'
+                }
+                onClick={togglePicker}
+              >
+                <span className="model-chip-ico">
+                  <Sparkles />
+                </span>
+                <span className="model-chip-name">{model ? model.name : 'Auto'}</span>
+                <ChevronDown className="model-chip-caret" />
+              </button>
+              {pickerOpen && (
+                <div className="model-pop" role="listbox" aria-label="Choose a model">
+                  <button
+                    className={`model-pop-item${model ? '' : ' on'}`}
+                    type="button"
+                    role="option"
+                    aria-selected={!model}
+                    onClick={() => choose(null)}
+                  >
+                    <span className="model-pop-ico">
+                      <Sparkles />
+                    </span>
+                    <span className="model-pop-text">
+                      <span className="model-pop-name">Auto</span>
+                      <span className="model-pop-sub">Picks the best free model</span>
+                    </span>
+                    {!model && <Check className="model-pop-check" />}
+                  </button>
+                  {groups === null && (
+                    <div className="model-pop-note">Loading models…</div>
+                  )}
+                  {groups?.length === 0 && (
+                    <div className="model-pop-note">No models available right now.</div>
+                  )}
+                  {groups?.map((g) => {
+                    const Icon = GROUP_ICON[g.id] ?? Sparkles;
+                    return (
+                      <div className="model-pop-group" key={g.id}>
+                        <div className="model-pop-label">{g.label}</div>
+                        {g.models.map((m) => {
+                          const on = isPicked(m);
+                          return (
+                            <button
+                              key={`${g.id}/${m.id}`}
+                              className={`model-pop-item${on ? ' on' : ''}`}
+                              type="button"
+                              role="option"
+                              aria-selected={on}
+                              onClick={() => choose(m)}
+                            >
+                              <span className="model-pop-ico">
+                                <Icon />
+                              </span>
+                              <span className="model-pop-text">
+                                <span className="model-pop-name">{m.name}</span>
+                                <span className="model-pop-sub">{m.providerName}</span>
+                              </span>
+                              {on && <Check className="model-pop-check" />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
             <button
               className={`composer-tool mic-btn${mic === 'recording' ? ' recording' : ''}`}
               title={
@@ -374,79 +450,8 @@ export default function Composer({
       </div>
       <div className="composer-under">
         <span className="disclaimer">{disclaimer}</span>
-        <div className="model-pick" ref={pickRef}>
-          <button
-            className={`model-chip${pickerOpen ? ' open' : ''}`}
-            type="button"
-            aria-haspopup="listbox"
-            aria-expanded={pickerOpen}
-            title={
-              model ? `${model.name} — click to change` : 'Auto — picks the best free model'
-            }
-            onClick={togglePicker}
-          >
-            <span className="model-chip-ico">
-              <Sparkles />
-            </span>
-            <span className="model-chip-name">{model ? model.name : 'Auto'}</span>
-            <ChevronDown className="model-chip-caret" />
-          </button>
-          {pickerOpen && (
-            <div className="model-pop" role="listbox" aria-label="Choose a model">
-              <button
-                className={`model-pop-item${model ? '' : ' on'}`}
-                type="button"
-                role="option"
-                aria-selected={!model}
-                onClick={() => choose(null)}
-              >
-                <span className="model-pop-ico">
-                  <Sparkles />
-                </span>
-                <span className="model-pop-text">
-                  <span className="model-pop-name">Auto</span>
-                  <span className="model-pop-sub">Picks the best free model</span>
-                </span>
-                {!model && <Check className="model-pop-check" />}
-              </button>
-              {groups === null && <div className="model-pop-note">Loading models…</div>}
-              {groups?.length === 0 && (
-                <div className="model-pop-note">No models available right now.</div>
-              )}
-              {groups?.map((g) => {
-                const Icon = GROUP_ICON[g.id] ?? Sparkles;
-                return (
-                  <div className="model-pop-group" key={g.id}>
-                    <div className="model-pop-label">{g.label}</div>
-                    {g.models.map((m) => {
-                      const on = isPicked(m);
-                      return (
-                        <button
-                          key={`${g.id}/${m.id}`}
-                          className={`model-pop-item${on ? ' on' : ''}`}
-                          type="button"
-                          role="option"
-                          aria-selected={on}
-                          onClick={() => choose(m)}
-                        >
-                          <span className="model-pop-ico">
-                            <Icon />
-                          </span>
-                          <span className="model-pop-text">
-                            <span className="model-pop-name">{m.name}</span>
-                            <span className="model-pop-sub">{m.providerName}</span>
-                          </span>
-                          {on && <Check className="model-pop-check" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );
 }
+
