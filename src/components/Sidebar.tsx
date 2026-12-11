@@ -63,14 +63,14 @@ export default function Sidebar({
           <button className="new-thread" type="button" onClick={onNewChat}>
             <span>
               <Plus />
-              New thread
+              New session
             </span>
             <kbd>⌘ N</kbd>
           </button>
           <nav className="primary-nav" aria-label="Sections">
             <button className="nav-row active" type="button" aria-current="page">
               <MessageSquare />
-              Threads
+              Sessions
             </button>
             <button className="nav-row" type="button" title="Coming soon">
               <Code2 />
@@ -85,7 +85,7 @@ export default function Sidebar({
 
         <div className="thread-section">
           <div className="section-heading">
-            <span className="section-label">Recent</span>
+            <span className="section-label">Recent sessions</span>
             <button
               type="button"
               title="Search chats"
@@ -114,7 +114,7 @@ export default function Sidebar({
               ))}
             </div>
           ) : (
-            <div className="recent-empty">Your threads will appear here.</div>
+            <div className="recent-empty">Your sessions will appear here.</div>
           )}
         </div>
 

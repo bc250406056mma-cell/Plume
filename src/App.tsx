@@ -967,6 +967,19 @@ export default function App() {
 
   return (
     <div className={`app theme-${resolved}`}>
+      <div className="xpanel">
+        <span className="xpanel-env">KALI // SHELL</span>
+        <span className="xpanel-user">root@plume</span>
+        <span className="xpanel-spacer" />
+        <span className="xpanel-daemon">
+          <i className="daemon-dot" />
+          daemon online
+        </span>
+        <span className="xpanel-tty">tty1</span>
+        <button className="xpanel-new" type="button" onClick={newChat}>
+          new session
+        </button>
+      </div>
       <Sidebar
         open={sidebarOpen}
         collapsed={sidebarCollapsed}
@@ -1023,7 +1036,7 @@ export default function App() {
               <span className="project-icon">
                 <Folder />
               </span>
-              <span>plume-dashboard</span>
+              <span>~/workspace</span>
             </span>
           </div>
         </header>
@@ -1032,14 +1045,14 @@ export default function App() {
           <div className="thread-header">
             <div className="thread-head">
               <div className="thread-title-row">
-                <h1>{inChat ? (activeTitle ?? 'New thread') : 'New thread'}</h1>
+                <h1>{inChat ? (activeTitle ?? 'New session') : 'New session'}</h1>
                 <span className="quiet-icon" aria-hidden="true">
                   <MoreHorizontal />
                 </span>
               </div>
               <div className="thread-meta">
                 <span className="status-dot" />
-                <span>Ready · plume-dashboard</span>
+                <span>root@plume: ~/workspace</span>
               </div>
             </div>
           </div>
@@ -1056,7 +1069,7 @@ export default function App() {
               <div className="chat-footer">
                 <Composer
                   onSend={send}
-                  placeholder="Ask Plume to build, debug, or explain…"
+                  placeholder="type a command…"
                   model={picked}
                   onPickModel={pickModel}
                 />
@@ -1072,6 +1085,20 @@ export default function App() {
           )}
 
         </div>
+
+        <aside className="changes-panel" aria-label="File changes">
+          <div className="changes-head">
+            <span className="changes-title">changes</span>
+            <span className="changes-count">0</span>
+          </div>
+          <div className="changes-body">
+            <p className="changes-empty">No file changes in this session.</p>
+          </div>
+          <div className="changes-foot">
+            <span className="changes-branch">main</span>
+            <span className="changes-state">clean</span>
+          </div>
+        </aside>
       </div>
 
       {searchOpen && (
