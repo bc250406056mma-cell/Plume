@@ -129,15 +129,26 @@ export async function speakElevenLabs(opts: SpeakOpts): Promise<void> {
   });
 }
 
-/** Device voice playback — the free fallback when ElevenLabs isn't connected. */
-export function speakDevice(text: string, voiceURI: string, rate: number): void {
-  if (typeof speechSynthesis === 'undefined' || !text.trim()) return;
+/** Device voice playback — the free fallback when ElevenLabs isn't connected.
+ *  Resolves when playback ends, is cancelled, or fails. */
+export function speakDevice(
+  text: string,
+  voiceURI: string,
+  rate: number,
+): Promise<void> {
+  if (typeof speechSynthesis === 'undefined' || !text.trim()) {
+    return Promise.resolve();
+  }
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  const v = speechSynthesis.getVoices().find((x) => x.voiceURI === voiceURI);
-  if (v) u.voice = v;
-  u.rate = rate;
-  speechSynthesis.speak(u);
+  return new Promise<void>((resolve) => {
+    const u = new SpeechSynthesisUtterance(text);
+    const v = speechSynthesis.getVoices().find((x) => x.voiceURI === voiceURI);
+    if (v) u.voice = v;
+    u.rate = rate;
+    u.onend = () => resolve();
+    u.onerror = () => resolve();
+    speechSynthesis.speak(u);
+  });
 }
 
 export function stopAllSpeech(): void {

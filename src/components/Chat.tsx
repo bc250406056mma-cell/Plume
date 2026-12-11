@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy, Volume2, Square } from 'lucide-react';
 import type { Msg } from '../data/mock';
 import type { Attachment } from '../api';
 import Markdown from './Markdown';
@@ -9,7 +9,23 @@ type Props = {
   thinking: boolean;
   /** When the thread started — heads the date divider. */
   since?: number;
+  /** Read a reply aloud. Resolves when playback finishes. */
+  onSpeak?: (text: string) => Promise<void>;
+  /** Stop any speech that is playing now. */
+  onStopSpeak?: () => void;
 };
+
+/** Strip markdown noise so the voice reads words, not symbols. */
+const toSpeech = (text: string): string =>
+  text
+    .replace(/```[\s\S]*?```/g, ' Code block. ')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^\s{0,3}#{1,6}\s*/gm, '')
+    .replace(/[*_~>#|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 /** Images are rendered as pictures now, so their "📎 name" chip lines in the
  *  stored text are redundant — drop just those, keep text-file chips. */
@@ -49,9 +65,22 @@ const dividerLabel = (ts: number): string => {
   return `${day}, ${fmtTime(ts)}`.toUpperCase();
 };
 
-export default function Chat({ messages, thinking, since }: Props) {
+export default function Chat({
+  messages,
+  thinking,
+  since,
+  onSpeak,
+  onStopSpeak,
+}: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+
+  const stopRef = useRef(onStopSpeak);
+  stopRef.current = onStopSpeak;
+
+  // Leaving the thread stops the voice.
+  useEffect(() => () => stopRef.current?.(), []);
   const [viewer, setViewer] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
@@ -80,6 +109,23 @@ export default function Chat({ messages, thinking, since }: Props) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [viewer]);
+
+  const listen = async (id: string, text: string) => {
+    if (!onSpeak) return;
+    if (speakingId === id) {
+      onStopSpeak?.();
+      setSpeakingId(null);
+      return;
+    }
+    const clean = toSpeech(text);
+    if (!clean) return;
+    setSpeakingId(id);
+    try {
+      await onSpeak(clean);
+    } finally {
+      setSpeakingId((cur) => (cur === id ? null : cur));
+    }
+  };
 
   const copy = async (id: string, text: string) => {
     try {
@@ -163,6 +209,22 @@ export default function Chat({ messages, thinking, since }: Props) {
                       </div>
                       {!m.error && (
                         <div className="msg-actions">
+                          <button
+                            className={`msg-copy${speakingId === m.id ? ' speaking' : ''}`}
+                            type="button"
+                            aria-label={
+                              speakingId === m.id
+                                ? 'Stop reading aloud'
+                                : 'Read response aloud'
+                            }
+                            title={
+                              speakingId === m.id ? 'Stop reading' : 'Listen'
+                            }
+                            onClick={() => void listen(m.id, m.text)}
+                          >
+                            {speakingId === m.id ? <Square /> : <Volume2 />}
+                            <span>{speakingId === m.id ? 'Stop' : 'Listen'}</span>
+                          </button>
                           <button
                             className={`msg-copy${copiedId === m.id ? ' copied' : ''}`}
                             type="button"

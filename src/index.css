@@ -1001,6 +1001,11 @@ textarea {
 .msg-copy.copied {
   color: var(--accent-soft);
 }
+.msg-copy.speaking,
+.msg.assistant:hover .msg-copy.speaking {
+  opacity: 1;
+  color: var(--accent-soft);
+}
 .msg-copy .lucide {
   width: 12px;
   height: 12px;

@@ -500,28 +500,33 @@ export default function App() {
     stopAllSpeech();
   };
 
-  const speak = (text: string) => {
+  const speak = async (text: string): Promise<void> => {
     if (!text.trim()) return;
     stopSpeech();
     if (elReady && elVoiceId) {
       const ctrl = new AbortController();
       elAbortRef.current = ctrl;
-      speakElevenLabs({ text, voiceId: elVoiceId, speed: rate, signal: ctrl.signal })
-        .then(() => setVoiceWarn(null))
-        .catch(() => {
-          if (ctrl.signal.aborted) return;
-          // ElevenLabs rejected it (plan/permission) — degrade to device voice
-          setVoiceWarn(
-            'ElevenLabs couldn’t play that voice (plan or permission) — used your device voice instead.',
-          );
-          speakDevice(text, voiceURI, rate);
-        })
-        .finally(() => {
-          if (elAbortRef.current === ctrl) elAbortRef.current = null;
+      try {
+        await speakElevenLabs({
+          text,
+          voiceId: elVoiceId,
+          speed: rate,
+          signal: ctrl.signal,
         });
+        setVoiceWarn(null);
+      } catch {
+        if (ctrl.signal.aborted) return;
+        // ElevenLabs rejected it (plan/permission) — degrade to device voice
+        setVoiceWarn(
+          'ElevenLabs couldn’t play that voice (plan or permission) — used your device voice instead.',
+        );
+        await speakDevice(text, voiceURI, rate);
+      } finally {
+        if (elAbortRef.current === ctrl) elAbortRef.current = null;
+      }
       return;
     }
-    speakDevice(text, voiceURI, rate);
+    await speakDevice(text, voiceURI, rate);
   };
 
   const send = (text: string, attachments: Attachment[] = []) => {
@@ -1022,6 +1027,8 @@ export default function App() {
                 messages={messages}
                 thinking={thinking}
                 since={since}
+                onSpeak={speak}
+                onStopSpeak={stopSpeech}
               />
               <div className="chat-footer">
                 <Composer
