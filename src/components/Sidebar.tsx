@@ -1,40 +1,53 @@
 import {
-  Clock,
-  Feather,
-  PanelLeftClose,
-  Search,
-  Settings,
-  SquarePen,
+  Archive,
+  ArrowUpRight,
+  Code2,
+  MessageSquare,
+  MoreHorizontal,
+  Plus,
+  Sparkles,
 } from 'lucide-react';
 import type { Conversation } from '../history';
 
 type Props = {
   open: boolean;
   collapsed: boolean;
-  name: string;
   history: Conversation[];
   activeId: string | null;
   onNewChat: () => void;
   onSearch: () => void;
   onOpenChat: (id: string) => void;
   onClose: () => void;
-  onCollapse: () => void;
   onSettings: () => void;
-  /** Sidebar profile button — opens Settings → Account specifically. */
+  /** Sidebar usage card — opens Settings → Account specifically. */
   onProfile?: () => void;
+};
+
+/** "now / 12m / 2h / Yesterday / Mon" — the thread list's right stamp. */
+const relTime = (t: number): string => {
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return 'now';
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86_400) return `${Math.floor(s / 3600)}h`;
+  const d = new Date(t);
+  const now = new Date();
+  const dayStart = (x: Date) =>
+    new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((dayStart(now) - dayStart(d)) / 86_400_000);
+  if (days <= 1) return 'Yesterday';
+  if (days < 7) return d.toLocaleDateString(undefined, { weekday: 'short' });
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 };
 
 export default function Sidebar({
   open,
   collapsed,
-  name,
   history,
   activeId,
   onNewChat,
   onSearch,
   onOpenChat,
   onClose,
-  onCollapse,
   onSettings,
   onProfile,
 }: Props) {
@@ -46,98 +59,80 @@ export default function Sidebar({
     <>
       {open && <div className="sidebar-scrim" onClick={onClose} />}
       <aside className={`sidebar${open ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
-        <div className="sidebar-head">
-          <div className="brand">
-            <span className="brand-mark">
-              <Feather style={{ width: 13, height: 13 }} />
+        <div className="sidebar-top">
+          <button className="new-thread" type="button" onClick={onNewChat}>
+            <span>
+              <Plus />
+              New thread
             </span>
-            <span className="brand-text">
-              <span className="brand-name">Plume</span>
-              <span className="brand-edition">Opera Mini Edition</span>
-            </span>
-          </div>
-          <div className="sidebar-head-actions">
-            <button
-              className="icon-btn sidebar-new-btn"
-              type="button"
-              title="New chat"
-              aria-label="New chat"
-              onClick={onNewChat}
-            >
-              <SquarePen />
+            <kbd>⌘ N</kbd>
+          </button>
+          <nav className="primary-nav" aria-label="Sections">
+            <button className="nav-row active" type="button" aria-current="page">
+              <MessageSquare />
+              Threads
             </button>
-            <button
-              className="icon-btn sidebar-collapse-btn"
-              type="button"
-              title="Hide sidebar"
-              aria-label="Hide sidebar"
-              onClick={onCollapse}
-            >
-              <PanelLeftClose />
+            <button className="nav-row" type="button" title="Coming soon">
+              <Code2 />
+              Projects
             </button>
-          </div>
+            <button className="nav-row" type="button" title="Coming soon">
+              <Archive />
+              Archive
+            </button>
+          </nav>
         </div>
 
-        <button className="sidebar-search-btn" type="button" onClick={onSearch}>
-          <Search />
-          <span>Search chats…</span>
-          <span className="nav-badge">⌘K</span>
-        </button>
-
-        <div className="sidebar-scroll">
-          <div className="section-label">Recent</div>
+        <div className="thread-section">
+          <div className="section-heading">
+            <span className="section-label">Recent</span>
+            <button
+              type="button"
+              title="Search chats"
+              aria-label="Search chats"
+              onClick={onSearch}
+            >
+              <MoreHorizontal />
+            </button>
+          </div>
           {recents.length > 0 ? (
-            <>
+            <div className="thread-list">
               {recents.map((r) => (
                 <button
                   key={r.id}
-                  className={`recent-item${activeId === r.id ? ' active' : ''}`}
+                  className={`thread-row${activeId === r.id ? ' selected' : ''}`}
                   type="button"
                   title={r.title}
                   onClick={() => onOpenChat(r.id)}
                 >
-                  {r.title}
+                  <span className="thread-name">
+                    <MessageSquare />
+                    <span>{r.title}</span>
+                  </span>
+                  <time>{relTime(r.updatedAt)}</time>
                 </button>
               ))}
-              <button
-                className="recent-item recent-all"
-                type="button"
-                onClick={onSearch}
-              >
-                <Clock style={{ width: 13, height: 13, flexShrink: 0 }} />
-                View all history
-              </button>
-            </>
+            </div>
           ) : (
-            <div className="recent-empty">Your recent chats will appear here.</div>
+            <div className="recent-empty">Your threads will appear here.</div>
           )}
         </div>
 
-        {/* Two targets, one row: the profile opens Account, the gear
-            opens Settings proper (they used to share one button). */}
-        <div className="account-row">
+        <div className="sidebar-footer">
           <button
-            className="account"
+            className="usage-card"
             type="button"
-            title="Account"
+            title="Usage & plan"
             onClick={onProfile ?? onSettings}
           >
-            <span className="account-avatar">
-              {name.trim().charAt(0).toUpperCase() || 'G'}
+            <span className="usage-icon">
+              <Sparkles />
             </span>
-            <span className="account-meta">
-              <span className="account-name">{name || 'Guest'}</span>
-              <span className="account-plan">Free plan</span>
+            <span className="usage-copy">
+              <strong>68% remaining</strong>
+              <span>Resets in 12 days</span>
             </span>
-          </button>
-          <button
-            className="account-settings"
-            type="button"
-            title="Settings"
-            aria-label="Settings"
-            onClick={onSettings}
-          >
-            <Settings className="account-gear" />
+            <ArrowUpRight />
           </button>
         </div>
       </aside>

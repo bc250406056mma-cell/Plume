@@ -1,27 +1,31 @@
-// One-off: renders public/logo.svg into a 1024x1024 app icon (assets/icon.png)
-// with Plume's purple background and the white feather centered inside
-// adaptive-icon safe zone. Run: node scripts/make-icon.mjs
+/**
+ * Renders public/logo.svg into assets/icon.png — the single source the
+ * Capacitor asset pipeline (npx @capacitor/assets generate) turns into the
+ * PWA icons, the Android launcher mipmap and the Apple touch icon.
+ *
+ *   node scripts/make-icon.mjs
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { readFileSync, mkdirSync } from 'node:fs';
 
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SIZE = 1024;
-const svg = readFileSync('public/logo.svg', 'utf8');
-// Scale the 24x24 viewBox up, keeping the feather at ~58% of the canvas so it
-// survives the adaptive-icon circular crop.
-const inner = Math.round(SIZE * 0.58);
-const offset = Math.round((SIZE - inner) / 2);
+// Shield is 28x32 in its own units; 18x keeps it inside the adaptive-icon
+// safe zone while still reading at 48px on a launcher.
+const SCALE = 18;
 
-// Embed the original SVG as a base64 <image> so its stroke attributes are
-// preserved exactly, scaled into the adaptive-icon safe zone.
-const b64 = Buffer.from(svg).toString('base64');
-const layered = Buffer.from(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}">
-     <rect width="${SIZE}" height="${SIZE}" fill="#5300b7"/>
-     <image x="${offset}" y="${offset}" width="${inner}" height="${inner}"
-            href="data:image/svg+xml;base64,${b64}"/>
-   </svg>`,
-);
+const svg = readFileSync(resolve(root, 'public/logo.svg'), 'utf8');
+// Everything inside <svg>…</svg> except the root tag itself.
+const inner = svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
 
-mkdirSync('assets', { recursive: true });
-await sharp(layered).png().toFile('assets/icon.png');
-console.log('wrote assets/icon.png');
+const canvas = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">
+  <rect width="${SIZE}" height="${SIZE}" fill="#f3f0e8"/>
+  <g transform="translate(${SIZE / 2} ${SIZE / 2}) scale(${SCALE}) translate(-14 -16)">
+    ${inner}
+  </g>
+</svg>`;
+
+await sharp(Buffer.from(canvas)).png().toFile(resolve(root, 'assets/icon.png'));
+console.log('assets/icon.png written');

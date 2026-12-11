@@ -285,7 +285,7 @@ export default function Composer({
         className="composer-input"
         rows={1}
         value={value}
-        placeholder={placeholder ?? 'How can I help you today?'}
+        placeholder={placeholder ?? 'Ask Plume to build, debug, or explain…'}
         onChange={(e) => {
           setValue(e.target.value);
           grow();
@@ -363,7 +363,9 @@ export default function Composer({
             }
             onClick={togglePicker}
           >
-            <span className="model-chip-dot" />
+            <span className="model-chip-ico">
+              <Sparkles />
+            </span>
             <span className="model-chip-name">{model ? model.name : 'Auto'}</span>
             <ChevronDown className="model-chip-caret" />
           </button>

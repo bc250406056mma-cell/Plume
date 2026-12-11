@@ -7,6 +7,8 @@ export type Msg = {
   error?: boolean;
   /** Files the user sent with this message — images render in the bubble. */
   attachments?: Attachment[];
+  /** Sent-at stamp — drives the thread's timestamps and date divider. */
+  ts?: number;
 };
 
 let seq = 0;

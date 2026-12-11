@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Code2, Feather, Lightbulb, PenLine } from 'lucide-react';
+import { Code2, Lightbulb, PenLine } from 'lucide-react';
+import BrandMark from './BrandMark';
 import Composer from './Composer';
 import type { Attachment } from '../api';
 import type { ModelInfo } from '../data/models';
@@ -189,7 +190,7 @@ export default function Home({ onSend, name, model, onPickModel }: Props) {
         <div className="home-head">
           {/* Reference hero: a red-10% tile carrying the feather */}
           <div className="home-hero-chip" aria-hidden="true">
-            <Feather />
+            <BrandMark />
           </div>
           <h1 className="home-title" aria-label={phrase.title}>
             <span className="type-ghost" aria-hidden="true">
@@ -250,7 +251,7 @@ export default function Home({ onSend, name, model, onPickModel }: Props) {
             onPickModel={onPickModel}
           />
           <div className="disclaimer">
-            Plume can make mistakes. Check important information.
+            Plume can make mistakes. Review generated code before applying.
           </div>
         </div>
       </div>

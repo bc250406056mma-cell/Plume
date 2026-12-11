@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Eye, EyeOff, Feather, Lock, Mail, User } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import { EMAIL_RE, hasAccounts, signIn, signUp, type Account } from '../auth';
+import BrandMark from './BrandMark';
 
 type Props = {
   onAuthed: (acc: Account) => void;
@@ -52,12 +53,10 @@ export default function Auth({ onAuthed, onGuest }: Props) {
     <div className="auth">
       <div className="auth-card">
         <div className="auth-brand">
-          <span className="brand-mark">
-            <Feather style={{ width: 14, height: 14 }} />
-          </span>
+          <BrandMark />
           <span className="brand-text">
             <span className="brand-name">Plume</span>
-            <span className="brand-edition">Opera Mini Edition</span>
+            <span className="brand-edition">Coding Agent Edition</span>
           </span>
         </div>
 

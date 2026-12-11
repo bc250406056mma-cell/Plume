@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Menu, Moon, PanelLeft, Plus, Search, Sun } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Check,
+  FileText,
+  Folder,
+  GitBranch,
+  Menu,
+  Moon,
+  MoreHorizontal,
+  PanelLeft,
+  PanelLeftClose,
+  Search,
+  Settings as SettingsIcon,
+  Sun,
+  Terminal,
+} from 'lucide-react';
 import Sidebar from './components/Sidebar';
+import BrandMark from './components/BrandMark';
 import Home from './components/Home';
 import Chat from './components/Chat';
 import Composer from './components/Composer';
@@ -86,6 +102,9 @@ const writeSet = (k: string, s: Set<string>) => {
 
 type Theme = 'light' | 'dark' | 'system';
 
+/** Which memory the workspace wears: Firenze (warm) or Frontier (cold). */
+type Edition = 'florence' | 'frontier';
+
 export default function App() {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem('plume-theme');
@@ -96,6 +115,14 @@ export default function App() {
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches,
   );
+  // Workspace memory: Firenze (default) or Frontier — persisted.
+  const [edition, setEdition] = useState<Edition>(
+    () => (localStorage.getItem('plume-edition') === 'frontier' ? 'frontier' : 'florence'),
+  );
+  // "Review changes" pop-over in the thread header (design preview).
+  const [changesOpen, setChangesOpen] = useState(false);
+  const [changesApplied, setChangesApplied] = useState(false);
+  const changesRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [thinking, setThinking] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -268,8 +295,12 @@ export default function App() {
     // mobile browser chrome (address bar) follows the app theme
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'dark' ? '#0f1013' : '#ffffff');
+      ?.setAttribute('content', resolved === 'dark' ? '#101310' : '#fafaf7');
   }, [theme, resolved]);
+
+  useEffect(() => {
+    localStorage.setItem('plume-edition', edition);
+  }, [edition]);
 
   // Interface language chosen in Settings → General.
   useEffect(() => {
@@ -361,6 +392,36 @@ export default function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // ⌘N / Ctrl+N starts a fresh thread (the sidebar button's shortcut).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        newChat();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+
+  // The thread-header changes pop-over closes on outside click / Escape.
+  useEffect(() => {
+    if (!changesOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!changesRef.current?.contains(e.target as Node)) setChangesOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setChangesOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [changesOpen]);
 
   // Settings → About flips this flag; listen so the toggle applies at once.
   useEffect(() => {
@@ -506,6 +567,7 @@ export default function App() {
       id: nextId(),
       role: 'user',
       text: shown,
+      ts: Date.now(),
       // Display copy of the files: image bytes ride along so the bubble can
       // render them; decoded text-file bodies are dropped (the model already
       // received them above, and they only bloat localStorage).
@@ -515,7 +577,10 @@ export default function App() {
     };
     const assistantId = nextId();
     const withUser = [...messages, userMsg];
-    setMessages([...withUser, { id: assistantId, role: 'assistant', text: '' }]);
+    setMessages([
+      ...withUser,
+      { id: assistantId, role: 'assistant', text: '', ts: Date.now() },
+    ]);
     setThinking(true);
 
     // What the model actually receives for this turn.
@@ -877,16 +942,35 @@ export default function App() {
     ? history.find((c) => c.id === activeConvId)?.title
     : undefined;
 
+  // Thread chrome: when the thread started, and who the reader is.
+  const since =
+    messages.find((m) => m.ts)?.ts ??
+    (activeConvId
+      ? history.find((c) => c.id === activeConvId)?.updatedAt
+      : undefined) ??
+    Date.now();
+  const trimmedName = name.trim();
+  const isNamed = !!trimmedName && trimmedName.toLowerCase() !== 'guest';
+  const userInitial = isNamed ? trimmedName.charAt(0).toUpperCase() : 'Y';
+  const initials = isNamed
+    ? trimmedName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w.charAt(0).toUpperCase())
+        .join('')
+    : 'G';
+
   // Nothing signed in and no guest choice yet — show the auth screen.
   // (App state above stays mounted, so returning from it loses no chats.)
   if (!authed) return <Auth onAuthed={handleAuthed} onGuest={handleGuest} />;
 
+  const isFlorence = edition === 'florence';
+
   return (
-    <div className="app">
+    <div className={`app theme-${resolved} edition-${edition}`}>
       <Sidebar
         open={sidebarOpen}
         collapsed={sidebarCollapsed}
-        name={name}
         history={history}
         activeId={activeConvId}
         onNewChat={newChat}
@@ -896,7 +980,6 @@ export default function App() {
           setSidebarOpen(false);
         }}
         onClose={() => setSidebarOpen(false)}
-        onCollapse={() => setSidebarCollapsed(true)}
         onSettings={() => {
           setSettingsSection(undefined);
           setSettingsOpen(true);
@@ -911,41 +994,58 @@ export default function App() {
 
       <div className="main">
         <header className="topbar">
-          <button
-            className="icon-btn menu-btn"
-            type="button"
-            title="Menu"
-            aria-label="Open menu"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu />
-          </button>
-          {sidebarCollapsed && (
+          <div className="topbar-left">
             <button
-              className="icon-btn rail-open-btn"
+              className="icon-btn menu-btn"
               type="button"
-              title="Show sidebar"
-              aria-label="Show sidebar"
-              onClick={() => setSidebarCollapsed(false)}
+              title="Menu"
+              aria-label="Open menu"
+              onClick={() => setSidebarOpen(true)}
             >
-              <PanelLeft />
+              <Menu />
             </button>
-          )}
-          <div className="topbar-title-wrap">
-            <span className="topbar-label">
-              {inChat ? (activeTitle ?? 'New chat') : sidebarCollapsed ? 'Plume' : ''}
-            </span>
-            {inChat && (
-              <span
-                className="topbar-pill"
-                title={picked ? 'Picked model' : 'Auto model routing'}
+            {sidebarCollapsed && (
+              <button
+                className="icon-btn rail-open-btn"
+                type="button"
+                title="Show sidebar"
+                aria-label="Show sidebar"
+                onClick={() => setSidebarCollapsed(false)}
               >
-                <span className="topbar-pill-dot" />
-                {picked ? picked.name : 'Auto'}
-              </span>
+                <PanelLeft />
+              </button>
             )}
+            <span className="brand">
+              <BrandMark />
+              <span className="brand-name">Plume</span>
+              <span className="heritage-edition">
+                {isFlorence ? 'Firenze · 1476' : 'The Colonies · 1776'}
+              </span>
+            </span>
+            <span className="topbar-divider" />
+            <span className="project-switcher" title="Workspace">
+              <span className="project-icon">
+                <Folder />
+              </span>
+              <span>plume-dashboard</span>
+            </span>
           </div>
           <div className="topbar-right">
+            <span className="branch-button" title="Branch">
+              <GitBranch />
+              main
+            </span>
+            {!sidebarCollapsed && (
+              <button
+                className="icon-btn collapse-btn"
+                type="button"
+                title="Hide sidebar"
+                aria-label="Hide sidebar"
+                onClick={() => setSidebarCollapsed(true)}
+              >
+                <PanelLeftClose />
+              </button>
+            )}
             <button
               className="icon-btn"
               type="button"
@@ -955,19 +1055,8 @@ export default function App() {
             >
               <Search />
             </button>
-            {inChat && (
-              <button
-                className="icon-btn"
-                type="button"
-                title="New chat"
-                aria-label="New chat"
-                onClick={newChat}
-              >
-                <Plus />
-              </button>
-            )}
             <button
-              className="icon-btn"
+              className="icon-btn theme-toggle"
               type="button"
               title={resolved === 'dark' ? 'Light mode' : 'Dark mode'}
               aria-label={
@@ -977,32 +1066,204 @@ export default function App() {
             >
               {resolved === 'dark' ? <Sun /> : <Moon />}
             </button>
+            <button
+              className="icon-btn"
+              type="button"
+              title="Settings"
+              aria-label="Settings"
+              onClick={() => {
+                setSettingsSection(undefined);
+                setSettingsOpen(true);
+              }}
+            >
+              <SettingsIcon />
+            </button>
+            <button
+              className="avatar"
+              type="button"
+              title="Account"
+              aria-label="Account"
+              onClick={() => {
+                setSettingsSection('account');
+                setSettingsOpen(true);
+              }}
+            >
+              {initials}
+            </button>
           </div>
         </header>
 
-        {inChat ? (
-          <>
-            <Chat messages={messages} thinking={thinking} />
-            <div className="chat-footer">
-              <Composer
-                onSend={send}
-                placeholder="Follow up…"
-                model={picked}
-                onPickModel={pickModel}
-              />
-              <div className="disclaimer">
-                Plume can make mistakes. Check important information.
+        <div className="workspace">
+          <div className="workspace-art" aria-hidden="true" />
+          <div className="florence-glitch" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+          <div className="vertical-mark" aria-hidden="true">
+            {isFlorence
+              ? 'Plume / Firenze / Memory 01'
+              : 'Plume / Frontier / Memory 03'}
+          </div>
+
+          <div className="thread-header">
+            <div className="thread-head">
+              <span className="sequence-label">
+                {isFlorence
+                  ? 'Sequence 01 · Agent memory'
+                  : 'Sequence 03 · Frontier protocol'}
+              </span>
+              <div className="thread-title-row">
+                <h1>{inChat ? (activeTitle ?? 'New thread') : 'New thread'}</h1>
+                <span className="quiet-icon" aria-hidden="true">
+                  <MoreHorizontal />
+                </span>
+              </div>
+              <div className="thread-meta">
+                <span className="status-dot" />
+                <span>Ready · plume-dashboard</span>
               </div>
             </div>
-          </>
-        ) : (
-          <Home
-            onSend={send}
-            name={name}
-            model={picked}
-            onPickModel={pickModel}
-          />
-        )}
+            <div className="header-tools">
+              <div className="memory-switch" role="group" aria-label="Memory">
+                <button
+                  type="button"
+                  className={isFlorence ? 'active' : ''}
+                  aria-pressed={isFlorence}
+                  onClick={() => setEdition('florence')}
+                >
+                  Firenze
+                </button>
+                <button
+                  type="button"
+                  className={!isFlorence ? 'active' : ''}
+                  aria-pressed={!isFlorence}
+                  onClick={() => setEdition('frontier')}
+                >
+                  Frontier
+                </button>
+              </div>
+              <div className="changes-wrap" ref={changesRef}>
+                <button
+                  className="tool-button primary"
+                  type="button"
+                  aria-expanded={changesOpen}
+                  onClick={() => setChangesOpen((v) => !v)}
+                >
+                  <GitBranch />
+                  <span className="button-label">Review changes</span>
+                  <span className="count-badge">3</span>
+                </button>
+                {changesOpen && (
+                  <div
+                    className="changes-card changes-pop"
+                    role="dialog"
+                    aria-label="Review changes"
+                  >
+                    <div className="changes-header">
+                      <div>
+                        <GitBranch />
+                        <strong>3 files changed</strong>
+                        <span className="diff-total">+127 −7</span>
+                      </div>
+                      <button type="button" title="Design preview">
+                        Open diff
+                        <ArrowUpRight />
+                      </button>
+                    </div>
+                    <div className="file-list">
+                      {[
+                        {
+                          path: 'src/components/CommandMenu.tsx',
+                          add: '+84',
+                          del: '',
+                        },
+                        { path: 'src/hooks/useKeyboard.ts', add: '+31', del: '−4' },
+                        { path: 'src/app.tsx', add: '+12', del: '−3' },
+                      ].map((f) => (
+                        <div className="file-row" key={f.path}>
+                          <FileText />
+                          <span>{f.path}</span>
+                          <span className="file-diff">
+                            <i>{f.add}</i>
+                            {f.del && <b>{f.del}</b>}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="agent-actions">
+                      <button
+                        type="button"
+                        disabled={changesApplied}
+                        onClick={() => setChangesApplied(true)}
+                      >
+                        <Check />
+                        {changesApplied ? 'Applied' : 'Apply changes'}
+                      </button>
+                      <button type="button" title="Design preview">
+                        <Terminal />
+                        Open terminal
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {inChat ? (
+            <>
+              <Chat
+                messages={messages}
+                thinking={thinking}
+                since={since}
+                initial={userInitial}
+              />
+              <div className="chat-footer">
+                <Composer
+                  onSend={send}
+                  placeholder="Ask Plume to build, debug, or explain…"
+                  model={picked}
+                  onPickModel={pickModel}
+                />
+                <div className="disclaimer">
+                  Plume can make mistakes. Review generated code before applying.
+                </div>
+              </div>
+            </>
+          ) : (
+            <Home
+              onSend={send}
+              name={name}
+              model={picked}
+              onPickModel={pickModel}
+            />
+          )}
+
+          <div className="animus-graph" aria-hidden="true">
+            <div className="graph-label">
+              <span>Genetic memory</span>
+              <i>Signal 03.72</i>
+            </div>
+            <svg viewBox="0 0 180 58">
+              <path
+                className="graph-grid"
+                d="M0 14.5h180M0 29h180M0 43.5h180M30 0v58M60 0v58M90 0v58M120 0v58M150 0v58"
+              />
+              <polyline
+                className="graph-signal"
+                points="0,43 12,40 22,42 33,29 45,34 57,24 70,27 82,16 95,23 108,18 120,31 132,25 145,12 158,18 170,9 180,13"
+              />
+              <circle className="graph-point" cx="145" cy="12" r="2.5" />
+              <circle className="graph-point" cx="170" cy="9" r="2.5" />
+            </svg>
+          </div>
+          <div className="animus-status" aria-hidden="true">
+            <span className="sync-pulse" />
+            <strong>Sync 97.4%</strong>
+            <i>DNA stream stable</i>
+          </div>
+        </div>
       </div>
 
       {searchOpen && (
