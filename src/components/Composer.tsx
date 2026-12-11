@@ -32,6 +32,57 @@ type Props = {
 
 type MicState = 'idle' | 'recording' | 'transcribing';
 
+/** Minimal shape of the browser speech API (Chrome, Edge, Safari). */
+type SpeechResultList = ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+type SpeechRec = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+  onresult: ((e: { resultIndex: number; results: SpeechResultList }) => void) | null;
+  onerror: ((e: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+};
+
+/** Free on-device/online dictation that many phones and desktop browsers ship. */
+const getSpeechRec = (): SpeechRec | null => {
+  const w = window as unknown as {
+    SpeechRecognition?: new () => SpeechRec;
+    webkitSpeechRecognition?: new () => SpeechRec;
+  };
+  const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
+  if (!Ctor) return null;
+  try {
+    return new Ctor();
+  } catch {
+    return null;
+  }
+};
+
+/** Pick a recording format the browser can actually produce (Safari: mp4). */
+const pickAudioType = (): string => {
+  const list = [
+    'audio/webm;codecs=opus',
+    'audio/webm',
+    'audio/mp4',
+    'audio/ogg;codecs=opus',
+    'audio/ogg',
+  ];
+  const R = window.MediaRecorder as
+    | (typeof MediaRecorder & { isTypeSupported?: (t: string) => boolean })
+    | undefined;
+  if (!R) return '';
+  for (const t of list) if (R.isTypeSupported?.(t)) return t;
+  return '';
+};
+
+const audioExt = (type: string): string =>
+  type.includes('mp4') ? 'mp4' : type.includes('ogg') ? 'ogg' : 'webm';
+
+const MAX_RECORD_MS = 120_000; // long clips are slow and often fail to upload
+
 const MAX_FILES = 6;
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB per file
 const SHRINK_OVER = 400 * 1024; // re-encode images bigger than this
@@ -104,6 +155,14 @@ export default function Composer({
   const fileRef = useRef<HTMLInputElement>(null);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const speechRef = useRef<SpeechRec | null>(null);
+  /** Text already in the box when dictation started. */
+  const speechBase = useRef('');
+  /** Words the browser has confirmed so far. */
+  const speechFinal = useRef('');
+  /** Dictation failed, so fall back to recording + server transcript. */
+  const speechFallback = useRef(false);
+  const stopTimer = useRef<number | null>(null);
   const pickRef = useRef<HTMLDivElement>(null);
 
   // Close the model pop-up on an outside click or Escape.
@@ -157,6 +216,27 @@ export default function Composer({
       }
     });
   }, [prefill]);
+
+  // Leaving the screen must not keep the mic open.
+  useEffect(
+    () => () => {
+      if (stopTimer.current !== null) window.clearTimeout(stopTimer.current);
+      speechRef.current?.abort();
+      speechRef.current = null;
+      const rec = recRef.current;
+      recRef.current = null;
+      if (rec) {
+        rec.onstop = null;
+        try {
+          rec.stop();
+        } catch {
+          /* already stopped */
+        }
+        rec.stream.getTracks().forEach((t) => t.stop());
+      }
+    },
+    [],
+  );
 
   const grow = () => {
     const el = ref.current;
@@ -219,7 +299,8 @@ export default function Composer({
     setMicError('');
     try {
       const fd = new FormData();
-      fd.append('file', blob, 'recording.webm');
+      // Name the file after its real format or the service rejects it.
+      fd.append('file', blob, `recording.${audioExt(blob.type)}`);
       fd.append('model_id', 'scribe_v1');
       const res = await fetch('/api/stt', { method: 'POST', body: fd });
       const j = (await res.json().catch(() => ({}))) as {
@@ -238,10 +319,11 @@ export default function Composer({
         setMicError('Nothing recognized — try again');
       }
     } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
       setMicError(
-        err instanceof Error && err.message.includes('402')
-          ? 'Voice plan required on this key'
-          : `Voice input failed: ${String(err instanceof Error ? err.message : err)}`,
+        /402|401|quota|credit/i.test(msg)
+          ? 'Voice service has no credits left — use the keyboard for now'
+          : `Voice input failed: ${msg}`,
       );
     } finally {
       setMic('idle');
@@ -249,36 +331,126 @@ export default function Composer({
     }
   };
 
-  const toggleMic = async () => {
-    if (mic === 'transcribing') return;
-    if (mic === 'recording') {
-      recRef.current?.stop();
+  const micDenied = (name: string) => {
+    if (name === 'NotAllowedError' || name === 'SecurityError')
+      return 'Microphone blocked — allow the mic in the browser settings';
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError')
+      return 'No microphone found on this device';
+    if (name === 'NotReadableError') return 'The microphone is busy in another app';
+    return 'Could not start the microphone';
+  };
+
+  /** Record to a file and send it to /api/stt (no browser dictation available). */
+  const startRecorder = async () => {
+    setMicError('');
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      hint('Voice input is not supported in this browser');
       return;
     }
-    setMicError('');
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream);
+      const type = pickAudioType();
+      const rec = type ? new MediaRecorder(stream, { mimeType: type }) : new MediaRecorder(stream);
       chunksRef.current = [];
       rec.ondataavailable = (e) => {
         if (e.data.size > 0) chunksRef.current.push(e.data);
       };
-      rec.onstop = () => {
+      const finish = () => {
+        if (stopTimer.current !== null) {
+          window.clearTimeout(stopTimer.current);
+          stopTimer.current = null;
+        }
         stream.getTracks().forEach((t) => t.stop());
+      };
+      rec.onstop = () => {
+        finish();
         const blob = new Blob(chunksRef.current, {
-          type: rec.mimeType || 'audio/webm',
+          type: rec.mimeType || type || 'audio/webm',
         });
         recRef.current = null;
         if (blob.size > 0) void transcribe(blob);
         else setMic('idle');
       };
+      rec.onerror = () => {
+        finish();
+        recRef.current = null;
+        hint('Recording stopped unexpectedly — try again');
+        setMic('idle');
+      };
       rec.start();
       recRef.current = rec;
       setMic('recording');
-    } catch {
-      setMicError('Microphone access denied');
-      setTimeout(() => setMicError(''), 4000);
+      stopTimer.current = window.setTimeout(() => {
+        if (recRef.current?.state === 'recording') recRef.current.stop();
+      }, MAX_RECORD_MS);
+    } catch (err) {
+      hint(micDenied(err instanceof DOMException ? err.name : ''));
     }
+  };
+
+  /** Live dictation in the box; free and instant on phones and Chrome/Edge. */
+  const startSpeech = (): boolean => {
+    const rec = getSpeechRec();
+    if (!rec) return false;
+    speechBase.current = value;
+    speechFinal.current = '';
+    speechFallback.current = false;
+    let denied = false;
+    rec.lang = (localStorage.getItem('plume-lang') || navigator.language || 'en').trim();
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        const t = r[0]?.transcript ?? '';
+        if (r.isFinal) speechFinal.current += t;
+        else interim += t;
+      }
+      const heard = `${speechFinal.current}${interim}`.trim();
+      const base = speechBase.current.trimEnd();
+      setValue(base && heard ? `${base} ${heard}` : base || heard);
+      requestAnimationFrame(grow);
+    };
+    rec.onerror = (e) => {
+      const err = e?.error ?? '';
+      if (!err || err === 'no-speech' || err === 'aborted') return;
+      if (err === 'not-allowed' || err === 'service-not-allowed') {
+        denied = true;
+        hint('Microphone blocked — allow the mic in the browser settings');
+        return;
+      }
+      // Network or device trouble: record the clip and let the server transcribe.
+      speechFallback.current = true;
+    };
+    rec.onend = () => {
+      speechRef.current = null;
+      setMic('idle');
+      if (!denied && speechFallback.current) {
+        speechFallback.current = false;
+        void startRecorder();
+      }
+    };
+    try {
+      rec.start();
+    } catch {
+      return false;
+    }
+    speechRef.current = rec;
+    setMic('recording');
+    return true;
+  };
+
+  const toggleMic = () => {
+    if (mic === 'transcribing') return;
+    if (mic === 'recording') {
+      if (speechRef.current) speechRef.current.stop();
+      else recRef.current?.stop();
+      return;
+    }
+    setMicError('');
+    if (startSpeech()) return;
+    void startRecorder();
   };
 
   return (
