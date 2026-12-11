@@ -17,6 +17,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import type { Attachment } from '../api';
 import { loadPickerGroups, type ModelGroup, type ModelInfo } from '../data/models';
+import { nativeVoice, type NativeSpeechEvent } from '../native';
 
 type Props = {
   onSend: (text: string, attachments: Attachment[]) => void;
@@ -223,6 +224,8 @@ export default function Composer({
       if (stopTimer.current !== null) window.clearTimeout(stopTimer.current);
       speechRef.current?.abort();
       speechRef.current = null;
+      nativeVoice()?.stopListening();
+      (window as unknown as { __plumeNative?: unknown }).__plumeNative = undefined;
       const rec = recRef.current;
       recRef.current = null;
       if (rec) {
@@ -441,15 +444,59 @@ export default function Composer({
     return true;
   };
 
+  /** Android app: the phone's own dictation, heard through the bridge. */
+  const startNativeSpeech = (): boolean => {
+    const native = nativeVoice();
+    if (!native?.startListening) return false;
+    if (!native.canListen()) return false;
+    const base = value;
+    let finalText = '';
+    const w = window as unknown as {
+      __plumeNative?: (json: string) => void;
+    };
+    w.__plumeNative = (json: string) => {
+      let e: NativeSpeechEvent;
+      try {
+        e = JSON.parse(json) as NativeSpeechEvent;
+      } catch {
+        return;
+      }
+      if (e.type === 'partial' || e.type === 'final') {
+        if (e.type === 'final') finalText += e.text ?? '';
+        const heard = `${finalText}${e.type === 'partial' ? (e.text ?? '') : ''}`.trim();
+        const b = base.trimEnd();
+        setValue(b && heard ? `${b} ${heard}` : b || heard);
+        requestAnimationFrame(grow);
+        return;
+      }
+      w.__plumeNative = undefined;
+      setMic('idle');
+      if (e.type === 'error') {
+        hint(
+          e.code === 'denied'
+            ? 'Microphone blocked — allow the mic for Plume in phone settings'
+            : e.code === 'no-speech'
+              ? 'Nothing heard — tap the mic and speak again'
+              : 'Voice input failed — try again',
+        );
+      }
+    };
+    native.startListening(localStorage.getItem('plume-lang') || navigator.language || 'en-US');
+    setMic('recording');
+    return true;
+  };
+
   const toggleMic = () => {
     if (mic === 'transcribing') return;
     if (mic === 'recording') {
       if (speechRef.current) speechRef.current.stop();
-      else recRef.current?.stop();
+      else if (recRef.current) recRef.current.stop();
+      else nativeVoice()?.stopListening();
       return;
     }
     setMicError('');
     if (startSpeech()) return;
+    if (startNativeSpeech()) return;
     void startRecorder();
   };
 

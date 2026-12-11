@@ -3,6 +3,7 @@
 // The API key never reaches the browser; everything goes through /api/*.
 
 import { FREE_ELEVENLABS_VOICES, type FreeVoice } from './data/elevenlabs-voices';
+import { nativeVoice } from './native';
 
 export type ElVoice = {
   id: string;
@@ -171,7 +172,27 @@ export async function speakDevice(
   voiceURI: string,
   rate: number,
 ): Promise<void> {
-  if (typeof speechSynthesis === 'undefined' || !text.trim()) return;
+  if (!text.trim()) return;
+  // Android app: only the phone's own text-to-speech has voices.
+  const native = nativeVoice();
+  if (native?.speak) {
+    const seq = ++speakSeq;
+    await new Promise<void>((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        resolve();
+      };
+      (window as unknown as { __plumeTtsEnd?: () => void }).__plumeTtsEnd = finish;
+      native.speak(text);
+      // Safety net: never leave the button stuck on "Stop".
+      void seq;
+      window.setTimeout(finish, 180_000);
+    });
+    return;
+  }
+  if (typeof speechSynthesis === 'undefined') return;
   const seq = ++speakSeq;
   speechSynthesis.cancel();
   const voices = await loadDeviceVoices();
@@ -192,6 +213,8 @@ export async function speakDevice(
 
 export function stopAllSpeech(): void {
   speakSeq++;
+  nativeVoice()?.stopSpeaking();
+  (window as unknown as { __plumeTtsEnd?: () => void }).__plumeTtsEnd?.();
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
 
