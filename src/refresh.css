@@ -440,8 +440,7 @@ html.is-native {
     padding-top: 6px;
     padding-bottom: 6px;
   }
-  .thread-meta,
-  .sequence-label {
+  .thread-meta {
     display: none;
   }
 }

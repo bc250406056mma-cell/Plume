@@ -32,7 +32,6 @@ import {
   type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
-import { EDITIONS, readEdition, type Edition } from './editions';
 import { personalizePrompt } from './personalize';
 import {
   currentAccount,
@@ -97,15 +96,11 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem('plume-theme');
     if (saved === 'dark' || saved === 'light' || saved === 'system') return saved;
-    return 'light';
+    return 'dark';
   });
   // Follows the OS while theme === 'system'.
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches,
-  );
-  // Workspace memory: which edition paints the app — persisted.
-  const [edition, setEdition] = useState<Edition>(() =>
-    readEdition(localStorage.getItem('plume-edition')),
   );
   const [messages, setMessages] = useState<Msg[]>([]);
   const [thinking, setThinking] = useState(false);
@@ -300,12 +295,8 @@ export default function App() {
     // mobile browser chrome (address bar) follows the app theme
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'dark' ? '#101310' : '#fafaf7');
+      ?.setAttribute('content', resolved === 'dark' ? '#07090a' : '#e8edef');
   }, [theme, resolved]);
-
-  useEffect(() => {
-    localStorage.setItem('plume-edition', edition);
-  }, [edition]);
 
   // Interface language chosen in Settings → General.
   useEffect(() => {
@@ -975,7 +966,7 @@ export default function App() {
   if (!authed) return <Auth onAuthed={handleAuthed} onGuest={handleGuest} />;
 
   return (
-    <div className={`app theme-${resolved} edition-${edition}`}>
+    <div className={`app theme-${resolved}`}>
       <Sidebar
         open={sidebarOpen}
         collapsed={sidebarCollapsed}
@@ -1026,9 +1017,6 @@ export default function App() {
             <span className="brand">
               <BrandMark />
               <span className="brand-name">Plume</span>
-              <span className="heritage-edition">
-                {EDITIONS[edition].heritage}
-              </span>
             </span>
             <span className="topbar-divider" />
             <span className="project-switcher" title="Workspace">
@@ -1041,21 +1029,8 @@ export default function App() {
         </header>
 
         <div className="workspace">
-          <div className="workspace-art" aria-hidden="true" />
-          <div className="florence-glitch" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-          </div>
-          <div className="vertical-mark" aria-hidden="true">
-            {EDITIONS[edition].mark}
-          </div>
-
           <div className="thread-header">
             <div className="thread-head">
-              <span className="sequence-label">
-                {EDITIONS[edition].sequence}
-              </span>
               <div className="thread-title-row">
                 <h1>{inChat ? (activeTitle ?? 'New thread') : 'New thread'}</h1>
                 <span className="quiet-icon" aria-hidden="true">
@@ -1096,29 +1071,6 @@ export default function App() {
             />
           )}
 
-          <div className="animus-graph" aria-hidden="true">
-            <div className="graph-label">
-              <span>Genetic memory</span>
-              <i>Signal 03.72</i>
-            </div>
-            <svg viewBox="0 0 180 58">
-              <path
-                className="graph-grid"
-                d="M0 14.5h180M0 29h180M0 43.5h180M30 0v58M60 0v58M90 0v58M120 0v58M150 0v58"
-              />
-              <polyline
-                className="graph-signal"
-                points="0,43 12,40 22,42 33,29 45,34 57,24 70,27 82,16 95,23 108,18 120,31 132,25 145,12 158,18 170,9 180,13"
-              />
-              <circle className="graph-point" cx="145" cy="12" r="2.5" />
-              <circle className="graph-point" cx="170" cy="9" r="2.5" />
-            </svg>
-          </div>
-          <div className="animus-status" aria-hidden="true">
-            <span className="sync-pulse" />
-            <strong>Sync 97.4%</strong>
-            <i>DNA stream stable</i>
-          </div>
         </div>
       </div>
 
@@ -1138,8 +1090,6 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         theme={theme}
         setTheme={setTheme}
-        edition={edition}
-        setEdition={setEdition}
         onNewChat={newChat}
         onClearHistory={clearAllHistory}
         name={name}
