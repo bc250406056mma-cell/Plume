@@ -4174,6 +4174,11 @@ html[data-theme='dark'] .logo-feather {
   padding: 10px;
   border-top: 1px solid var(--side-line);
 }
+/* Profile + Settings rows above the usage card */
+.footer-nav {
+  margin-top: 0;
+  margin-bottom: 8px;
+}
 .usage-card {
   display: flex;
   align-items: center;

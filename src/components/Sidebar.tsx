@@ -5,7 +5,9 @@ import {
   MessageSquare,
   MoreHorizontal,
   Plus,
+  Settings,
   Sparkles,
+  User,
 } from 'lucide-react';
 import type { Conversation } from '../history';
 
@@ -119,6 +121,16 @@ export default function Sidebar({
         </div>
 
         <div className="sidebar-footer">
+          <nav className="primary-nav footer-nav" aria-label="Account">
+            <button className="nav-row" type="button" onClick={onProfile}>
+              <User />
+              Profile
+            </button>
+            <button className="nav-row" type="button" onClick={onSettings}>
+              <Settings />
+              Settings
+            </button>
+          </nav>
           <button
             className="usage-card"
             type="button"
