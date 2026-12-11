@@ -690,7 +690,9 @@ body {
   color: #2e2d28;
 }
 .seg-btn.on {
-  background: #ffffff;
+  /* Dark pill + white label: the white-on-white active state was invisible. */
+  background: #2c2b27;
+  color: #ffffff;
 }
 
 /* Lighter type: the Tangent look reads calm, not heavy. */
