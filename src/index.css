@@ -4177,54 +4177,6 @@ html[data-theme='dark'] .logo-feather {
 /* Profile + Settings rows above the usage card */
 .footer-nav {
   margin-top: 0;
-  margin-bottom: 8px;
-}
-.usage-card {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 8px 9px;
-  border: 1px solid rgba(119, 121, 116, 0.45);
-  border-radius: 2px;
-  background: transparent;
-  color: var(--usage-fg);
-  text-align: left;
-  transition: background 0.12s ease;
-}
-.usage-card:hover {
-  background: var(--side-hover);
-}
-.usage-icon {
-  display: flex;
-  color: var(--accent);
-  flex-shrink: 0;
-}
-.usage-icon .lucide {
-  width: 15px;
-  height: 15px;
-}
-.usage-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-  line-height: 1.35;
-}
-.usage-copy strong {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--side-fg);
-}
-.usage-copy span {
-  font-size: 10.5px;
-  color: var(--usage-fg);
-}
-.usage-card > .lucide {
-  width: 14px;
-  height: 14px;
-  color: var(--usage-fg);
-  flex-shrink: 0;
 }
 
 /* ── 5. Workspace + background art ───────────────────────── */

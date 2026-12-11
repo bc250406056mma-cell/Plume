@@ -6,13 +6,8 @@ import {
   Folder,
   GitBranch,
   Menu,
-  Moon,
   MoreHorizontal,
   PanelLeft,
-  PanelLeftClose,
-  Search,
-  Settings as SettingsIcon,
-  Sun,
   Terminal,
 } from 'lucide-react';
 import Sidebar from './components/Sidebar';
@@ -949,15 +944,6 @@ export default function App() {
       ? history.find((c) => c.id === activeConvId)?.updatedAt
       : undefined) ??
     Date.now();
-  const trimmedName = name.trim();
-  const isNamed = !!trimmedName && trimmedName.toLowerCase() !== 'guest';
-  const initials = isNamed
-    ? trimmedName
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((w) => w.charAt(0).toUpperCase())
-        .join('')
-    : 'G';
 
   // Nothing signed in and no guest choice yet — show the auth screen.
   // (App state above stays mounted, so returning from it loses no chats.)
@@ -1028,67 +1014,6 @@ export default function App() {
               </span>
               <span>plume-dashboard</span>
             </span>
-          </div>
-          <div className="topbar-right">
-            <span className="branch-button" title="Branch">
-              <GitBranch />
-              main
-            </span>
-            {!sidebarCollapsed && (
-              <button
-                className="icon-btn collapse-btn"
-                type="button"
-                title="Hide sidebar"
-                aria-label="Hide sidebar"
-                onClick={() => setSidebarCollapsed(true)}
-              >
-                <PanelLeftClose />
-              </button>
-            )}
-            <button
-              className="icon-btn"
-              type="button"
-              title="Search (⌘K)"
-              aria-label="Search chats"
-              onClick={() => setSearchOpen(true)}
-            >
-              <Search />
-            </button>
-            <button
-              className="icon-btn theme-toggle"
-              type="button"
-              title={resolved === 'dark' ? 'Light mode' : 'Dark mode'}
-              aria-label={
-                resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'
-              }
-              onClick={() => setTheme(resolved === 'dark' ? 'light' : 'dark')}
-            >
-              {resolved === 'dark' ? <Sun /> : <Moon />}
-            </button>
-            <button
-              className="icon-btn"
-              type="button"
-              title="Settings"
-              aria-label="Settings"
-              onClick={() => {
-                setSettingsSection(undefined);
-                setSettingsOpen(true);
-              }}
-            >
-              <SettingsIcon />
-            </button>
-            <button
-              className="avatar"
-              type="button"
-              title="Account"
-              aria-label="Account"
-              onClick={() => {
-                setSettingsSection('account');
-                setSettingsOpen(true);
-              }}
-            >
-              {initials}
-            </button>
           </div>
         </header>
 

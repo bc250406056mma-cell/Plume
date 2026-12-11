@@ -1,12 +1,10 @@
 import {
   Archive,
-  ArrowUpRight,
   Code2,
   MessageSquare,
   MoreHorizontal,
   Plus,
   Settings,
-  Sparkles,
   User,
 } from 'lucide-react';
 import type { Conversation } from '../history';
@@ -131,21 +129,6 @@ export default function Sidebar({
               Settings
             </button>
           </nav>
-          <button
-            className="usage-card"
-            type="button"
-            title="Usage & plan"
-            onClick={onProfile ?? onSettings}
-          >
-            <span className="usage-icon">
-              <Sparkles />
-            </span>
-            <span className="usage-copy">
-              <strong>68% remaining</strong>
-              <span>Resets in 12 days</span>
-            </span>
-            <ArrowUpRight />
-          </button>
         </div>
       </aside>
     </>
