@@ -1,39 +1,24 @@
-/** The Tangent mark — three tilted capsules in orange, amber and violet.
- *  Colours live in the SVG so the mark reads the same everywhere. */
+/** The Plume mark — one solid coral feather. One shape stays clear at
+ *  16px, where the old three-capsule mark merged into a blur. The shaft
+ *  uses currentColor so it inverts with the sidebar text colour. */
 export default function BrandMark() {
   return (
     <svg
       aria-hidden="true"
       className="brand-mark"
-      viewBox="0 0 24 24"
+      viewBox="0 0 64 64"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <rect
-        x="4"
-        y="0"
-        width="8"
-        height="17"
-        rx="4"
-        transform="rotate(45 8 8.5)"
-        fill="#ff6947"
+      <path
+        fill="#ff5e3a"
+        d="M50 7C57 18 55 34 44 44C35 52 22 55 11 56C13 45 19 31 28 21C35 13 43 9 50 7Z"
       />
-      <rect
-        x="11"
-        y="4"
-        width="8"
-        height="17"
-        rx="4"
-        transform="rotate(45 15 12.5)"
-        fill="#ffb649"
-      />
-      <rect
-        x="5"
-        y="9"
-        width="8"
-        height="10"
-        rx="4"
-        transform="rotate(45 9 14)"
-        fill="#6857e5"
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        d="M15 52C24 38 36 25 48 13M27 41l7-1M34 32l7-1M40 24l6-2"
       />
     </svg>
   );

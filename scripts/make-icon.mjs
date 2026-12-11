@@ -1,31 +1,55 @@
-/**
- * Renders public/logo.svg into assets/icon.png — the single source the
- * Capacitor asset pipeline (npx @capacitor/assets generate) turns into the
- * PWA icons, the Android launcher mipmap and the Apple touch icon.
- *
- *   node scripts/make-icon.mjs
- */
-import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+// Draw the Plume launcher icon from the feather mark: one solid coral
+// feather on a dark ink tile. Full-bleed tile (no cream margin), mark
+// big in the frame — one bold shape reads at 16px, three did not.
+// Run: node scripts/make-icon.mjs
 import sharp from 'sharp';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SIZE = 1024;
-// Shield is 28x32 in its own units; 18x keeps it inside the adaptive-icon
-// safe zone while still reading at 48px on a launcher.
-const SCALE = 18;
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const svg = readFileSync(resolve(root, 'public/logo.svg'), 'utf8');
-// Everything inside <svg>…</svg> except the root tag itself.
-const inner = svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+const INK = '#25241f';
+const CREAM = '#f4f1ea';
+const CORAL = '#ff5e3a';
+const CUT = '#25241f'; // shaft colour cut into the feather
 
-const canvas = `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">
-  <rect width="${SIZE}" height="${SIZE}" fill="#f3f0e8"/>
-  <g transform="translate(${SIZE / 2} ${SIZE / 2}) scale(${SCALE}) translate(-14 -16)">
-    ${inner}
-  </g>
-</svg>`;
+// The feather at 64-unit scale, placed into the 1024 canvas. `scale`
+// shrinks it for the adaptive foreground safe zone.
+const feather = (scale) => `
+  <g transform="translate(512 512) scale(${scale}) translate(-32 -32)">
+    <path d="M50 7C57 18 55 34 44 44C35 52 22 55 11 56C13 45 19 31 28 21C35 13 43 9 50 7Z" fill="${CORAL}" />
+    <path d="M15 52C24 38 36 25 48 13" fill="none" stroke="${CUT}" stroke-width="3.4" stroke-linecap="round" />
+    <path d="M27 41l7-1M34 32l7-1M40 24l6-2" fill="none" stroke="${CUT}" stroke-width="3" stroke-linecap="round" />
+  </g>`;
 
-await sharp(Buffer.from(canvas)).png().toFile(resolve(root, 'assets/icon.png'));
-console.log('assets/icon.png written');
+const svg = (body) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">${body}</svg>`;
+
+// Full launcher art: dark ink tile edge to edge, feather at 78% fill.
+const icon = svg(`
+  <rect width="1024" height="1024" fill="${INK}" />
+  ${feather(12.5)}`);
+
+// Adaptive foreground: transparent, feather inside the 66% safe zone.
+// Shaft line uses ink so it cuts against the coral on any backdrop.
+const foreground = svg(`
+  <g transform="translate(512 512) scale(0.72) translate(-512 -512)">
+    ${feather(9.5)}
+  </g>`);
+
+// Adaptive background: flat ink, matches the tile.
+const background = svg(`<rect width="1024" height="1024" fill="${INK}" />`);
+
+const files = [
+  ['assets/icon.png', icon],
+  ['assets/icon-foreground.png', foreground],
+  ['assets/icon-background.png', background],
+];
+
+for (const [file, source] of files) {
+  const target = path.join(root, file);
+  const buffer = await sharp(Buffer.from(source)).png().toBuffer();
+  writeFileSync(target, buffer);
+  console.log(`wrote ${file}`);
+}
