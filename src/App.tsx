@@ -309,7 +309,7 @@ export default function App() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute(
         'content',
-        edition === 'dedsec' ? '#050807' : resolved === 'dark' ? '#0a0a0c' : '#fbfaf7'
+        edition === 'dedsec' ? '#050505' : resolved === 'dark' ? '#0a0a0c' : '#fbfaf7'
       );
   }, [theme, resolved, edition]);
 

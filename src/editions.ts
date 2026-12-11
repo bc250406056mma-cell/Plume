@@ -48,9 +48,8 @@ export const EDITIONS: Record<Edition, EditionMeta> = {
   },
   dedsec: {
     label: 'DedSec',
-    note: 'Hacker green · black',
-    swatch: ['#050807', '#b6ffd9', '#22e07a'],
-  },
+    note: 'Mono black · white',
+    swatch: ['#050505', '#f5f5f5', '#737373'],  },
   florence: {
     label: 'Firenze',
     note: 'Parchment · crimson',

@@ -1527,95 +1527,102 @@ html[data-theme='dark'] .model-pop-tag {
 }
 
 /* ════════════════════════════════════════════════════════════════
-   DedSec — hacker-zone skin (Watch Dogs 2 DedSec look). Pure black
-   canvas, neon green accent, mono type, sharp hard corners with a
-   green-offset shadow. Force-dark in App, palette below on .app.
+   DedSec — clean monochrome skin. Plain black canvas, white ink
+   and grey surfaces only: no colour accent at all. Text steps down
+   white → grey → dark grey; “active” state is white-on-black
+   inverted. Sharp square edges, mono type. Force-dark in App.
    ════════════════════════════════════════════════════════════════ */
 .app.edition-dedsec {
-  --paper: #050807;
-  --paper-deep: #0a100c;
-  --ink: #c9ffdd;
-  --accent: #22e07a;
+  --paper: #050505;
+  --paper-deep: #0a0a0a;
+  --ink: #f5f5f5;
+  --accent: #f5f5f5;
 
   --page: var(--paper);
   --bg-primary: var(--paper);
   --bg-secondary: var(--paper-deep);
-  --bg-tertiary: #0e1712;
-  --bg-bubble: #0a100c;
+  --bg-tertiary: #141414;
+  --bg-bubble: #0a0a0a;
   --bg-soft: var(--paper-deep);
-  --bg-hover: #102018;
+  --bg-hover: #1a1a1a;
   --bg-chip: var(--paper-deep);
-  --bg-mark: #0f2a1c;
-  --bg-card: #0b1410;
-  --glass: color-mix(in srgb, #0b1410 90%, transparent);
+  --bg-mark: #262626;
+  --bg-card: #0f0f0f;
+  --glass: color-mix(in srgb, #0f0f0f 90%, transparent);
 
   --shell: var(--paper);
   --shell-fg: var(--ink);
-  --shell-line: #1c3529;
-  --shell-hover: #102018;
+  --shell-line: #262626;
+  --shell-hover: #1a1a1a;
 
-  --side: #070b09;
+  --side: #080808;
   --side-fg: var(--ink);
-  --side-line: #1c3529;
-  --side-muted: #5f8a70;
-  --side-idle: #8fbc9f;
-  --side-hover: #102018;
-  --side-active: #143322;
-  --side-active-fg: #eafff2;
+  --side-line: #262626;
+  --side-muted: #737373;
+  --side-idle: #a3a3a3;
+  --side-hover: #1a1a1a;
+  --side-active: #f5f5f5;
+  --side-active-fg: #050505;
 
-  --line: #1c3529;
-  --border: #1c3529;
-  --border-strong: #2e5b45;
-  --line-header: #1c3529;
-  --line-card: #244636;
-  --line-strong: #143322;
-  --line-stronger: #3d7d5c;
-  --line-soft: #142a20;
-  --line-avatar: #244636;
-  --line-bubble: #1c3529;
-  --composer-border: #22e07a;
+  --line: #262626;
+  --border: #262626;
+  --border-strong: #404040;
+  --line-header: #262626;
+  --line-card: #333333;
+  --line-strong: #262626;
+  --line-stronger: #525252;
+  --line-soft: #1f1f1f;
+  --line-avatar: #333333;
+  --line-bubble: #262626;
+  --composer-border: #f5f5f5;
 
-  --text: #eafff2;
-  --text-display: #eafff2;
-  --text-name: #eafff2;
-  --text-chat: #d7ffe7;
-  --text-secondary: #8fbc9f;
-  --text-tertiary: #5f8a70;
-  --ink-soft: #8fbc9f;
-  --disclaimer: #5f8a70;
-  --usage-fg: #8fbc9f;
-  --icon-idle: #8fbc9f;
-  --icon-quiet: #8fbc9f;
-  --chip-fg: #8fbc9f;
-  --fg-disabled: #3d5c49;
+  --text: #fafafa;
+  --text-display: #fafafa;
+  --text-name: #fafafa;
+  --text-chat: #e5e5e5;
+  --text-secondary: #a3a3a3;
+  --text-tertiary: #737373;
+  --ink-soft: #a3a3a3;
+  --disclaimer: #737373;
+  --usage-fg: #a3a3a3;
+  --icon-idle: #a3a3a3;
+  --icon-quiet: #a3a3a3;
+  --chip-fg: #a3a3a3;
+  --fg-disabled: #525252;
 
-  --accent-strong: #22e07a;
-  --accent-hover: #3df08f;
-  --accent-soft: rgba(34, 224, 122, 0.12);
-  --accent-ring: rgba(34, 224, 122, 0.35);
-  --accent-edge: #22e07a;
-  --accent-gloss: #22e07a;
-  --heritage: #22e07a;
-  --selection: rgba(34, 224, 122, 0.22);
+  --accent-strong: #d4d4d4;
+  --accent-hover: #ffffff;
+  --accent-soft: rgba(245, 245, 245, 0.12);
+  --accent-ring: rgba(245, 245, 245, 0.35);
+  --accent-edge: #f5f5f5;
+  --accent-gloss: #f5f5f5;
+  --heritage: #f5f5f5;
+  --selection: rgba(245, 245, 245, 0.22);
 
-  --btn-dark: #22e07a;
-  --ink-btn: #22e07a;
-  --btn-dark-fg: #04140a;
-  --ink-btn-fg: #04140a;
+  --btn-dark: #f5f5f5;
+  --ink-btn: #f5f5f5;
+  --btn-dark-fg: #050505;
+  --ink-btn-fg: #050505;
 
-  --bar-glass: color-mix(in srgb, var(--paper) 92%, transparent);
+    --bar-glass: color-mix(in srgb, var(--paper) 92%, transparent);
   --header-glass: color-mix(in srgb, var(--paper) 94%, transparent);
-  --surface-hi: #102018;
-  --surface-chip: #0e1712;
-  --surface-code: #0a100c;
+  --surface-hi: #1a1a1a;
+  --surface-chip: #141414;
+  --surface-code: #0a0a0a;
+
+  /* Status dot also goes monochrome in this edition. */
+  --success: #f5f5f5;
+  --success-soft: rgba(245, 245, 245, 0.14);
+  --success-border: rgba(245, 245, 245, 0.32);
+  --term-green: #f5f5f5;
+  --term-cyan: #a3a3a3;
 
   color-scheme: dark;
-  scrollbar-color: #1c3529 transparent;
+  scrollbar-color: #262626 transparent;
 }
 
-/* DedSec hard-corner pass: square edges, mono type, offset shadow.
-   The mono stack goes on the app root and inherits everywhere; the
-   textarea/placeholder inherit it too. */
+/* DedSec hard-corner pass: square edges, mono type, mono shadow.
+   The mono stack goes on the app root and inherits everywhere. */
 .app.edition-dedsec * {
   border-radius: 0 !important;
 }
@@ -1628,36 +1635,45 @@ html[data-theme='dark'] .model-pop-tag {
   background: var(--paper);
 }
 .app.edition-dedsec .composer {
-  border-color: #2e5b45;
-  box-shadow: 4px 4px 0 0 rgba(34, 224, 122, 0.35);
+  border-color: #404040;
+  box-shadow: 4px 4px 0 0 rgba(255, 255, 255, 0.22);
 }
 .app.edition-dedsec .composer:focus-within {
-  border-color: #22e07a;
-  box-shadow: 4px 4px 0 0 rgba(34, 224, 122, 0.55);
+  border-color: #f5f5f5;
+  box-shadow: 4px 4px 0 0 rgba(255, 255, 255, 0.4);
 }
 .app.edition-dedsec .model-pop {
-  border-color: #2e5b45;
+  border-color: #404040;
   box-shadow: 6px 6px 0 0 rgba(0, 0, 0, 0.7);
 }
+.app.edition-dedsec .send-btn:hover:not(:disabled) {
+  background: #ffffff;
+}
+.app.edition-dedsec .md li::marker {
+  color: #f5f5f5;
+}
+.app.edition-dedsec .model-chip-dot {
+  background: #f5f5f5;
+}
 .app.edition-dedsec .md-code {
-  background: #0a100c;
-  border-color: #1c3529;
-  box-shadow: 4px 4px 0 0 rgba(34, 224, 122, 0.25);
+  background: #0a0a0a;
+  border-color: #262626;
+  box-shadow: 4px 4px 0 0 rgba(255, 255, 255, 0.18);
 }
 .app.edition-dedsec .md-code-head {
-  background: #0e1712;
-  border-bottom-color: #1c3529;
+  background: #141414;
+  border-bottom-color: #262626;
 }
 .app.edition-dedsec ::-webkit-scrollbar-track {
   background: transparent;
 }
 .app.edition-dedsec ::-webkit-scrollbar-thumb {
-  background: #1c3529;
+  background: #262626;
 }
 .app.edition-dedsec ::-webkit-scrollbar-thumb:hover {
-  background: #2e5b45;
+  background: #404040;
 }
 .app.edition-dedsec ::selection {
-  background: #22e07a;
-  color: #04140a;
+  background: #f5f5f5;
+  color: #050505;
 }
