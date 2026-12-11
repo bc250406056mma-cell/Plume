@@ -165,6 +165,7 @@ export default function Chat({
     const body = stripImageChips(m.text, new Set(imgs.map((a) => a.name)));
     return (
       <div key={m.id} className="msg msg-user">
+        <div className="user-wrap">
         <div className="user-card">
           {imgs.length > 0 && (
             <div className="msg-imgs">
@@ -181,6 +182,8 @@ export default function Chat({
             </div>
           )}
           {body && <p className="msg-body">{body}</p>}
+        </div>
+        {m.ts && <span className="msg-time">{fmtTime(m.ts)}</span>}
         </div>
       </div>
     );

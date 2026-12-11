@@ -68,7 +68,7 @@ export default function Sidebar({
 
         <div className="thread-section">
           <div className="section-heading">
-            <span className="section-label">Recent sessions</span>
+            <span className="section-label">Recent</span>
             <button
               type="button"
               title="Search chats"

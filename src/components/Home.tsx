@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
 import BrandMark from './BrandMark';
 import Composer from './Composer';
 import type { Attachment } from '../api';
@@ -59,9 +60,33 @@ type Props = {
 
 /** The line that stays in the middle of the home screen. */
 const PHRASE = {
-  title: 'Quiet hours, clear thoughts.',
-  sub: 'One page read beats ten tabs open.',
+  title: 'Thoughts, distilled with clarity.',
+  sub: 'Ask a question, draft an idea, or attach an image for calm, distraction-free intelligence.',
 };
+
+/** One-tap starter prompts under the headline. */
+const SUGGESTIONS = [
+  {
+    title: 'Minimalist Architecture',
+    desc: 'Summarize key principles in 4 bullets',
+    prompt: 'Summarize the key principles of minimalist architecture in 4 bullet points.',
+  },
+  {
+    title: 'Deep Focus Routine',
+    desc: 'Draft a calm morning schedule',
+    prompt: 'Write a calm, concise morning routine for deep creative focus.',
+  },
+  {
+    title: 'Everyday Physics',
+    desc: 'Quantum entanglement over coffee',
+    prompt: 'Explain quantum entanglement as if we were having coffee together.',
+  },
+  {
+    title: 'Essay Outline',
+    desc: 'The role of negative space & silence',
+    prompt: 'Help me outline a short essay on why silence is underrated in modern design.',
+  },
+];
 
 export default function Home({ onSend, model, onPickModel }: Props) {
   // First visit types the line in; coming back shows it instantly.
@@ -103,12 +128,29 @@ export default function Home({ onSend, model, onPickModel }: Props) {
               {titleDone && !subDone && <span className="type-caret" aria-hidden="true" />}
             </span>
           </p>
+          <div className="home-suggestions">
+            {SUGGESTIONS.map((s) => (
+              <button
+                key={s.title}
+                type="button"
+                className="home-suggestion"
+                onClick={() => onSend(s.prompt)}
+              >
+                <span className="home-suggestion-title">
+                  {s.title}
+                  <ArrowUpRight />
+                </span>
+                <span className="home-suggestion-desc">{s.desc}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="home-composer">
           <Composer
             onSend={onSend}
             autoFocus
+            placeholder="Write a message to Plume..."
             model={model}
             onPickModel={onPickModel}
           />
