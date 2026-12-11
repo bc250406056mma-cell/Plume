@@ -4434,7 +4434,7 @@ html[data-theme='dark'] .logo-feather {
   color: rgba(73, 75, 70, 0.74);
   transition: background 0.12s ease, color 0.12s ease;
 }
-html[data-theme='dark'] .memory-switch button {
+html[data-theme='dark'] .memory-switch button:not(.active) {
   color: rgba(237, 241, 235, 0.66);
 }
 .memory-switch button:hover {
