@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
+  AtSign,
   Box,
   Check,
   ChevronDown,
@@ -286,6 +287,22 @@ export default function Composer({
     if (fileRef.current) fileRef.current.value = '';
   };
 
+  /** Put a snippet at the caret (the @ button) instead of appending it. */
+  const insertAt = (snippet: string) => {
+    const el = ref.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? start;
+    const before = value.slice(0, start);
+    const pad = before && !/\s$/.test(before) ? ' ' : '';
+    setValue(`${before}${pad}${snippet}${value.slice(end)}`);
+    const pos = start + pad.length + snippet.length;
+    requestAnimationFrame(() => {
+      grow();
+      el?.focus();
+      el?.setSelectionRange(pos, pos);
+    });
+  };
+
   const submit = () => {
     const text = value.trim();
     if (!text && files.length === 0) return;
@@ -560,6 +577,15 @@ export default function Composer({
           >
             <Paperclip />
           </button>
+          <button
+            className="composer-tool"
+            title="Reference a file (@)"
+            type="button"
+            onClick={() => insertAt('@')}
+          >
+            <AtSign />
+          </button>
+          <span className="composer-divider" aria-hidden="true" />
           <div className="composer-right">
             <div className="model-pick" ref={pickRef}>
               <button
@@ -574,9 +600,7 @@ export default function Composer({
                 }
                 onClick={togglePicker}
               >
-                <span className="model-chip-ico">
-                  <Sparkles />
-                </span>
+                <span className="model-chip-dot" />
                 <span className="model-chip-name">{model ? model.name : 'Auto'}</span>
                 <ChevronDown className="model-chip-caret" />
               </button>
