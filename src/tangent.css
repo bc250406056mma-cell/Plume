@@ -1303,3 +1303,87 @@ html[data-theme='dark'] .composer:focus-within {
 .home-head > .home-sub {
   margin-bottom: auto;
 }
+
+/* Composer, reference pass: 16px card, 12px toolbar gutters, mono model
+   chip and a compact picker with one mono label and a short tag. */
+.composer {
+  border-radius: 16px;
+}
+.composer-input,
+.composer .composer-input {
+  padding: 14px 16px 6px;
+}
+.composer-bar {
+  gap: 2px;
+  padding: 2px 12px 10px;
+}
+.composer-divider {
+  margin: 0 5px;
+}
+.model-pick .model-chip,
+.model-chip {
+  height: 30px;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+.composer-hint {
+  font-size: 11px;
+  color: var(--side-muted);
+}
+.send-btn {
+  border-radius: 12px;
+}
+
+/* Picker: 248px card, compact rows, no icon tiles. */
+.model-pop {
+  width: min(248px, calc(100vw - 32px));
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+.model-pop-group + .model-pop-group {
+  margin-top: 2px;
+}
+.model-pop-label {
+  padding: 8px 8px 4px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--side-muted);
+}
+.model-pop-item {
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 7px;
+}
+.model-pop-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.model-pop-item:hover .model-pop-name,
+.model-pop-item.on .model-pop-name {
+  color: var(--text);
+}
+.model-pop-tag {
+  flex: 0 0 auto;
+  max-width: 92px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--side-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.model-pop-note {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+}

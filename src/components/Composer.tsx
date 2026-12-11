@@ -2,20 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ArrowUp,
   AtSign,
-  Box,
-  Check,
   ChevronDown,
-  Feather,
-  Globe,
   Mic,
   Paperclip,
-  Router,
-  Sparkles,
   Square,
-  Terminal,
   X,
 } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
 import type { Attachment } from '../api';
 import { loadPickerGroups, type ModelGroup, type ModelInfo } from '../data/models';
 import { nativeVoice, type NativeSpeechEvent } from '../native';
@@ -120,13 +112,13 @@ const shrinkImage = (data: string, bytes: number): Promise<string> =>
     img.src = data;
   });
 
-/** One small icon per provider group in the model pop-up. */
-const GROUP_ICON: Record<string, LucideIcon> = {
-  freemodel: Feather,
-  opencode: Terminal,
-  '9router': Router,
-  'ollama-cloud': Box,
-  openrouter: Globe,
+/** Short right-hand label for a picker row, like "200K ctx". */
+const tagFor = (m: ModelInfo): string => {
+  if (!m.context) return m.providerName;
+  const c = m.context;
+  if (c >= 1_000_000) return `${Number((c / 1_000_000).toFixed(1))}M ctx`;
+  if (c >= 1000) return `${Math.round(c / 1000)}K ctx`;
+  return `${c} ctx`;
 };
 
 /** Settings → General: "Send with Enter" (on unless switched off). */
@@ -613,14 +605,8 @@ export default function Composer({
                     aria-selected={!model}
                     onClick={() => choose(null)}
                   >
-                    <span className="model-pop-ico">
-                      <Sparkles />
-                    </span>
-                    <span className="model-pop-text">
-                      <span className="model-pop-name">Auto</span>
-                      <span className="model-pop-sub">Picks the best free model</span>
-                    </span>
-                    {!model && <Check className="model-pop-check" />}
+                    <span className="model-pop-name">Auto</span>
+                    <span className="model-pop-tag">best free</span>
                   </button>
                   {groups === null && (
                     <div className="model-pop-note">Loading models…</div>
@@ -629,7 +615,6 @@ export default function Composer({
                     <div className="model-pop-note">No models available right now.</div>
                   )}
                   {groups?.map((g) => {
-                    const Icon = GROUP_ICON[g.id] ?? Sparkles;
                     return (
                       <div className="model-pop-group" key={g.id}>
                         <div className="model-pop-label">{g.label}</div>
@@ -644,14 +629,8 @@ export default function Composer({
                               aria-selected={on}
                               onClick={() => choose(m)}
                             >
-                              <span className="model-pop-ico">
-                                <Icon />
-                              </span>
-                              <span className="model-pop-text">
-                                <span className="model-pop-name">{m.name}</span>
-                                <span className="model-pop-sub">{m.providerName}</span>
-                              </span>
-                              {on && <Check className="model-pop-check" />}
+                              <span className="model-pop-name">{m.name}</span>
+                              <span className="model-pop-tag">{tagFor(m)}</span>
                             </button>
                           );
                         })}
