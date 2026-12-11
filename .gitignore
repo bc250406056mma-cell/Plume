@@ -24,3 +24,6 @@ android/release.keystore
 android/keystore.properties
 *.jks
 *.keystore
+
+.vercel
+.env*
