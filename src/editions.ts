@@ -9,6 +9,7 @@
 export type Edition =
   | 'tangent'
   | 'ghost'
+  | 'dedsec'
   | 'florence'
   | 'edo'
   | 'frontier'
@@ -27,6 +28,7 @@ export type EditionMeta = {
 export const EDITION_ORDER: Edition[] = [
   'tangent',
   'ghost',
+  'dedsec',
   'florence',
   'edo',
   'frontier',
@@ -43,6 +45,11 @@ export const EDITIONS: Record<Edition, EditionMeta> = {
     label: 'Ghost',
     note: 'Full dark · zinc',
     swatch: ['#0a0a0c', '#ececee', '#818cf8'],
+  },
+  dedsec: {
+    label: 'DedSec',
+    note: 'Hacker green · black',
+    swatch: ['#050807', '#b6ffd9', '#22e07a'],
   },
   florence: {
     label: 'Firenze',
@@ -73,6 +80,6 @@ export function readEdition(value: string | null): Edition {
     : 'tangent';
 }
 
-/** Ghost is a dark-only edition: force the dark palette under it. */
+/** Ghost and DedSec are dark-only editions: force the dark palette. */
 export const forcesDark = (edition: Edition): boolean =>
-  edition === 'ghost';
+  edition === 'ghost' || edition === 'dedsec';

@@ -307,7 +307,10 @@ export default function App() {
     localStorage.setItem('plume-edition', edition);
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'dark' ? '#0a0a0c' : '#fbfaf7');
+      ?.setAttribute(
+        'content',
+        edition === 'dedsec' ? '#050807' : resolved === 'dark' ? '#0a0a0c' : '#fbfaf7'
+      );
   }, [theme, resolved, edition]);
 
   // Interface language chosen in Settings → General.
