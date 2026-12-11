@@ -702,6 +702,16 @@ body {
   color: var(--side-muted);
   opacity: 1;
 }
+/* Text fields already show their own focus glow — drop the accent
+   outline rectangle index.css paints on :focus-visible. */
+.composer-input:focus-visible,
+.settings-input:focus-visible,
+.settings-select:focus-visible,
+.settings-textarea:focus-visible,
+.auth-input:focus-visible,
+.skills-search:focus-visible {
+  outline: none;
+}
 .composer-bar {
   gap: 2px;
   min-height: 34px;
