@@ -129,29 +129,69 @@ export async function speakElevenLabs(opts: SpeakOpts): Promise<void> {
   });
 }
 
+/** Bumped on every new request or stop, so stale queues go quiet. */
+let speakSeq = 0;
+
+/** Phone browsers fill the voice list late — wait a moment for it. */
+const loadDeviceVoices = (): Promise<SpeechSynthesisVoice[]> =>
+  new Promise((resolve) => {
+    const have = speechSynthesis.getVoices();
+    if (have.length > 0) return resolve(have);
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve(speechSynthesis.getVoices());
+    };
+    speechSynthesis.addEventListener('voiceschanged', finish, { once: true });
+    window.setTimeout(finish, 1200);
+  });
+
+/** Long replies hang or get cut by device voices — read them in sentences. */
+const chunkForVoice = (text: string, max = 220): string[] => {
+  const sentences = text.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*\s*/g) ?? [text];
+  const out: string[] = [];
+  let buf = '';
+  for (const s of sentences) {
+    if (buf && (buf + s).length > max) {
+      out.push(buf.trim());
+      buf = s;
+    } else {
+      buf += s;
+    }
+  }
+  if (buf.trim()) out.push(buf.trim());
+  return out;
+};
+
 /** Device voice playback — the free fallback when ElevenLabs isn't connected.
  *  Resolves when playback ends, is cancelled, or fails. */
-export function speakDevice(
+export async function speakDevice(
   text: string,
   voiceURI: string,
   rate: number,
 ): Promise<void> {
-  if (typeof speechSynthesis === 'undefined' || !text.trim()) {
-    return Promise.resolve();
-  }
+  if (typeof speechSynthesis === 'undefined' || !text.trim()) return;
+  const seq = ++speakSeq;
   speechSynthesis.cancel();
-  return new Promise<void>((resolve) => {
-    const u = new SpeechSynthesisUtterance(text);
-    const v = speechSynthesis.getVoices().find((x) => x.voiceURI === voiceURI);
-    if (v) u.voice = v;
-    u.rate = rate;
-    u.onend = () => resolve();
-    u.onerror = () => resolve();
-    speechSynthesis.speak(u);
-  });
+  const voices = await loadDeviceVoices();
+  if (seq !== speakSeq) return;
+  const voice = voices.find((x) => x.voiceURI === voiceURI);
+  for (const piece of chunkForVoice(text)) {
+    if (seq !== speakSeq) return;
+    await new Promise<void>((resolve) => {
+      const u = new SpeechSynthesisUtterance(piece);
+      if (voice) u.voice = voice;
+      u.rate = rate;
+      u.onend = () => resolve();
+      u.onerror = () => resolve();
+      speechSynthesis.speak(u);
+    });
+  }
 }
 
 export function stopAllSpeech(): void {
+  speakSeq++;
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
 }
 

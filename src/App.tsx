@@ -143,6 +143,10 @@ export default function App() {
   const [elReason, setElReason] = useState<string | undefined>(undefined);
   const [voiceWarn, setVoiceWarn] = useState<string | null>(null);
   const elAbortRef = useRef<AbortController | null>(null);
+  // ElevenLabs out of credits / no permission: use the device voice at once,
+  // so playback still starts inside the user's tap (iOS blocks late audio).
+  // Remembered across reloads; cleared when another voice is picked.
+  const elBlockedRef = useRef(localStorage.getItem('plume-el-dead') === '1');
   const [skills, setSkills] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem('plume-skills');
@@ -247,6 +251,23 @@ export default function App() {
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages]);
+
+  // A quick reload or a phone app switch must not lose the thread.
+  const lastMsgsRef = useRef<Msg[]>(messages);
+  lastMsgsRef.current = messages;
+  useEffect(() => {
+    const flush = () => persist(lastMsgsRef.current);
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') flush();
+    };
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      document.removeEventListener('visibilitychange', onHide);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const inChat = messages.length > 0;
 
@@ -494,6 +515,22 @@ export default function App() {
   }, [pendingUpdate, autoUpdateOn, thinking, messages.length]);
 
   // ---- unified speech: ElevenLabs first, device voice as fallback ----
+  // Picking a new voice gets a fresh chance at ElevenLabs (mount aside —
+  // the stored flag must survive a reload).
+  const elVoiceMounted = useRef(false);
+  useEffect(() => {
+    if (!elVoiceMounted.current) {
+      elVoiceMounted.current = true;
+      return;
+    }
+    elBlockedRef.current = false;
+    try {
+      localStorage.removeItem('plume-el-dead');
+    } catch {
+      /* ignore */
+    }
+  }, [elVoiceId]);
+
   const stopSpeech = () => {
     elAbortRef.current?.abort();
     elAbortRef.current = null;
@@ -503,7 +540,7 @@ export default function App() {
   const speak = async (text: string): Promise<void> => {
     if (!text.trim()) return;
     stopSpeech();
-    if (elReady && elVoiceId) {
+    if (elReady && elVoiceId && !elBlockedRef.current) {
       const ctrl = new AbortController();
       elAbortRef.current = ctrl;
       try {
@@ -514,8 +551,19 @@ export default function App() {
           signal: ctrl.signal,
         });
         setVoiceWarn(null);
-      } catch {
+      } catch (err) {
         if (ctrl.signal.aborted) return;
+        // Account walls will not clear on retry — skip the call next time so
+        // the device voice starts straight from the tap, not seconds later.
+        const why = err instanceof Error ? err.message : String(err);
+        if (/402|401|quota|credit|permission|paid|plan/i.test(why)) {
+          elBlockedRef.current = true;
+          try {
+            localStorage.setItem('plume-el-dead', '1');
+          } catch {
+            /* storage full — just this session then */
+          }
+        }
         // ElevenLabs rejected it (plan/permission) — degrade to device voice
         setVoiceWarn(
           'ElevenLabs couldn’t play that voice (plan or permission) — used your device voice instead.',
