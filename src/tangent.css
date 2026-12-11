@@ -1369,6 +1369,9 @@ html[data-theme='dark'] .composer:focus-within {
   font-weight: 500;
   color: var(--text-secondary);
 }
+.model-pop-item.on {
+  background: transparent;
+}
 .model-pop-item:hover .model-pop-name,
 .model-pop-item.on .model-pop-name {
   color: var(--text);
