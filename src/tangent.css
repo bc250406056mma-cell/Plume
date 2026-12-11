@@ -1390,3 +1390,13 @@ html[data-theme='dark'] .composer:focus-within {
   font-family: var(--font-mono);
   font-size: 11.5px;
 }
+
+/* Dark pass: the picker sits on a dark card, so it needs a stronger
+   edge and a deeper shadow to read as a layer above the composer. */
+html[data-theme='dark'] .model-pop {
+  border-color: var(--line-strong);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72);
+}
+html[data-theme='dark'] .model-pop-tag {
+  color: var(--text-tertiary);
+}
