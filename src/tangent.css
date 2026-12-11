@@ -669,9 +669,9 @@ body {
   gap: 2px;
   min-height: 104px;
   background: var(--bg-card);
-  /* Solid rectangle: no outline, no rounding. */
+  /* Borderless card: soft rounding, no outline. */
   border: 0;
-  border-radius: 0;
+  border-radius: 20px;
   padding: 12px 12px 10px 16px;
   box-shadow: var(--shadow-composer);
   backdrop-filter: none;
@@ -804,6 +804,7 @@ body {
 .home-hero-chip {
   background: var(--bg-card);
   border: 1px solid var(--line-avatar);
+  border-radius: 16px;
   box-shadow: var(--shadow-card);
   color: var(--accent);
 }
@@ -951,7 +952,7 @@ body {
   }
   .composer {
     min-height: 96px;
-    border-radius: 0;
+    border-radius: 18px;
     padding: 10px 10px 8px 14px;
   }
   .composer-input {
