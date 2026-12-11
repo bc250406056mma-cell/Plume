@@ -3,6 +3,7 @@ import { Check, Copy, Volume2, Square } from 'lucide-react';
 import type { Msg } from '../data/mock';
 import type { Attachment } from '../api';
 import Markdown from './Markdown';
+import BrandMark from './BrandMark';
 
 type Props = {
   messages: Msg[];
@@ -202,6 +203,15 @@ export default function Chat({
                     workingRow
                   ) : (
                     <>
+                      {!m.error && (
+                        <div className="msg-agent-head">
+                          <span className="agent-avatar">
+                            <BrandMark />
+                          </span>
+                          <strong>Plume</strong>
+                          <span className="agent-label">CODING AGENT</span>
+                        </div>
+                      )}
                       <div
                         className={m.error ? 'msg-text error' : 'msg-text md-text'}
                       >

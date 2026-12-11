@@ -11,8 +11,6 @@ import {
   Keyboard,
   Loader2,
   Mic,
-  Moon,
-  Palette,
   Plus,
   Puzzle,
   Router,
@@ -46,13 +44,9 @@ import {
   isNewer,
 } from '../version';
 
-type Theme = 'light' | 'dark' | 'system';
-
 type Props = {
   open: boolean;
   onClose: () => void;
-  theme: Theme;
-  setTheme: (t: Theme) => void;
   onNewChat: () => void;
   onClearHistory: () => void;
   /** Section to jump to when the dialog opens (sidebar profile → Account). */
@@ -83,7 +77,6 @@ type Props = {
 const SECTIONS = [
   { id: 'account', label: 'Account', icon: User, group: 'Account' },
   { id: 'general', label: 'General', icon: SlidersHorizontal, group: 'Preferences' },
-  { id: 'appearance', label: 'Appearance', icon: Palette, group: 'Preferences' },
   { id: 'models', label: 'Models', icon: Cpu, group: 'Preferences' },
   { id: 'voice', label: 'Voice & audio', icon: Mic, group: 'Preferences' },
   { id: 'personalization', label: 'Personalization', icon: Sparkles, group: 'Preferences' },
@@ -154,8 +147,6 @@ const CONNECTED_APPS: {
 export default function Settings({
   open,
   onClose,
-  theme,
-  setTheme,
   onNewChat,
   onClearHistory,
   openSection,
@@ -562,40 +553,6 @@ export default function Settings({
                   Reset device
                 </button>
               </div>
-            </>
-          )}
-
-          {section === 'appearance' && (
-            <>
-              <h2 className="settings-heading">Appearance</h2>
-              <p className="settings-sub">Light or dark.</p>
-
-              <div className="settings-row mode-row">
-                <div>
-                  <div className="settings-row-label">Mode</div>
-                  <div className="settings-row-desc">
-                    Choose how Plume looks on this device
-                  </div>
-                </div>
-                <div className="seg-group" role="group" aria-label="Appearance">
-                  {(['light', 'dark', 'system'] as Theme[]).map((t) => (
-                    <button
-                      key={t}
-                      className={`seg-btn${theme === t ? ' on' : ''}`}
-                      type="button"
-                      aria-pressed={theme === t}
-                      onClick={() => setTheme(t)}
-                    >
-                      {t === 'light'
-                        ? 'Light'
-                        : t === 'dark'
-                          ? 'Dark'
-                          : 'System'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
             </>
           )}
 
@@ -1100,13 +1057,6 @@ export default function Settings({
                 <div className="settings-row-label">Close modal / overlay</div>
                 <span className="kbd">Esc</span>
               </div>
-              <div className="settings-row">
-                <div className="settings-row-label">Toggle theme</div>
-                <span className="kbd">
-                  <Moon style={{ width: 12, height: 12, marginRight: 5, verticalAlign: -1.5 }} />
-                  top bar
-                </span>
-              </div>
             </>
           )}
 
@@ -1184,7 +1134,7 @@ export default function Settings({
               <div className="settings-row">
                 <div>
                   <div className="settings-row-label">Stored locally</div>
-                  <div className="settings-row-desc">Chats, theme and settings · never leave this device</div>
+                  <div className="settings-row-desc">Chats and settings · never leave this device</div>
                 </div>
                 <div className="settings-row-value">localStorage</div>
               </div>

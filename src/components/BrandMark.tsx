@@ -1,23 +1,40 @@
-/** The Plume mark of the Coding Agent edition — a shield tile holding a
- *  quill with a red stem. Fill colors come from CSS (.logo-tile /
- *  .logo-feather / .logo-stem) so light and dark shells can invert it. */
+/** The Tangent mark — three tilted capsules in orange, amber and violet.
+ *  Colours live in the SVG so the mark reads the same everywhere. */
 export default function BrandMark() {
   return (
     <svg
       aria-hidden="true"
       className="brand-mark"
-      viewBox="0 0 28 32"
+      viewBox="0 0 24 24"
       xmlns="http://www.w3.org/2000/svg"
     >
-      <path
-        className="logo-tile"
-        d="M2 0h24a2 2 0 0 1 2 2v21.2L14 32 0 23.2V2a2 2 0 0 1 2-2Z"
+      <rect
+        x="4"
+        y="0"
+        width="8"
+        height="17"
+        rx="4"
+        transform="rotate(45 8 8.5)"
+        fill="#ff6947"
       />
-      <path
-        className="logo-feather"
-        d="M7.1 24.6c1.5-5.4 3.9-9.8 8-14 1.7-1.7 3.7-3 6-3.6-.3 2.3-1.3 4.8-3 7.1l-3.8.5 2.6 1.1a19 19 0 0 1-3.2 3l-3.5-.2 2.4 1.2a22 22 0 0 1-5.5 2.8Z"
+      <rect
+        x="11"
+        y="4"
+        width="8"
+        height="17"
+        rx="4"
+        transform="rotate(45 15 12.5)"
+        fill="#ffb649"
       />
-      <path className="logo-stem" d="M6.9 24.7c2.7-4.3 6.2-8.1 10.7-11.4" />
+      <rect
+        x="5"
+        y="9"
+        width="8"
+        height="10"
+        rx="4"
+        transform="rotate(45 9 14)"
+        fill="#6857e5"
+      />
     </svg>
   );
 }

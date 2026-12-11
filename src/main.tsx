@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
 import './refresh.css';
+import './tangent.css';
 
 // The Android shell draws under the system bars, and its WebView reports no
 // safe-area insets. Mark the page so the CSS can reserve the bars itself.

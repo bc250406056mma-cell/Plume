@@ -90,18 +90,7 @@ const writeSet = (k: string, s: Set<string>) => {
   }
 };
 
-type Theme = 'light' | 'dark' | 'system';
-
 export default function App() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem('plume-theme');
-    if (saved === 'dark' || saved === 'light' || saved === 'system') return saved;
-    return 'dark';
-  });
-  // Follows the OS while theme === 'system'.
-  const [systemDark, setSystemDark] = useState(
-    () => window.matchMedia('(prefers-color-scheme: dark)').matches,
-  );
   const [messages, setMessages] = useState<Msg[]>([]);
   const [thinking, setThinking] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -278,25 +267,14 @@ export default function App() {
         )}. Apply them when relevant.`
       : SYSTEM_PROMPT;
 
-  const resolved: 'light' | 'dark' =
-    theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
-
-  // System theme changes while "System" is selected.
+  // One edition only — the warm Tangent palette, always light.
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const onChange = () => setSystemDark(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-theme', resolved);
-    localStorage.setItem('plume-theme', theme);
-    // mobile browser chrome (address bar) follows the app theme
+    document.documentElement.setAttribute('data-theme', 'light');
+    localStorage.removeItem('plume-theme');
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'dark' ? '#07090a' : '#e8edef');
-  }, [theme, resolved]);
+      ?.setAttribute('content', '#fbfaf7');
+  }, []);
 
   // Interface language chosen in Settings → General.
   useEffect(() => {
@@ -966,20 +944,7 @@ export default function App() {
   if (!authed) return <Auth onAuthed={handleAuthed} onGuest={handleGuest} />;
 
   return (
-    <div className={`app theme-${resolved}`}>
-      <div className="xpanel">
-        <span className="xpanel-env">KALI // SHELL</span>
-        <span className="xpanel-user">root@plume</span>
-        <span className="xpanel-spacer" />
-        <span className="xpanel-daemon">
-          <i className="daemon-dot" />
-          daemon online
-        </span>
-        <span className="xpanel-tty">tty1</span>
-        <button className="xpanel-new" type="button" onClick={newChat}>
-          new session
-        </button>
-      </div>
+    <div className="app theme-light">
       <Sidebar
         open={sidebarOpen}
         collapsed={sidebarCollapsed}
@@ -1045,14 +1010,14 @@ export default function App() {
           <div className="thread-header">
             <div className="thread-head">
               <div className="thread-title-row">
-                <h1>{inChat ? (activeTitle ?? 'New session') : 'New session'}</h1>
+                <h1>{inChat ? (activeTitle ?? 'New thread') : 'New thread'}</h1>
                 <span className="quiet-icon" aria-hidden="true">
                   <MoreHorizontal />
                 </span>
               </div>
               <div className="thread-meta">
                 <span className="status-dot" />
-                <span>root@plume: ~/workspace</span>
+                <span>Ready</span>
               </div>
             </div>
           </div>
@@ -1069,7 +1034,7 @@ export default function App() {
               <div className="chat-footer">
                 <Composer
                   onSend={send}
-                  placeholder="type a command…"
+                  placeholder="Message Plume…"
                   model={picked}
                   onPickModel={pickModel}
                 />
@@ -1086,19 +1051,6 @@ export default function App() {
 
         </div>
 
-        <aside className="changes-panel" aria-label="File changes">
-          <div className="changes-head">
-            <span className="changes-title">changes</span>
-            <span className="changes-count">0</span>
-          </div>
-          <div className="changes-body">
-            <p className="changes-empty">No file changes in this session.</p>
-          </div>
-          <div className="changes-foot">
-            <span className="changes-branch">main</span>
-            <span className="changes-state">clean</span>
-          </div>
-        </aside>
       </div>
 
       {searchOpen && (
@@ -1115,8 +1067,6 @@ export default function App() {
         open={settingsOpen}
         openSection={settingsSection}
         onClose={() => setSettingsOpen(false)}
-        theme={theme}
-        setTheme={setTheme}
         onNewChat={newChat}
         onClearHistory={clearAllHistory}
         name={name}

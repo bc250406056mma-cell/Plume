@@ -1,0 +1,683 @@
+/* ════════════════════════════════════════════════════════════════
+   Tangent edition — warm paper, Manrope, coral accent and thin
+   cream rails. This is the only edition: it loads after
+   index.css and refresh.css and replaces the earlier themes.
+   ════════════════════════════════════════════════════════════════ */
+
+@font-face {
+  font-family: 'Manrope';
+  src: url('./assets/fonts/manrope-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Manrope';
+  src: url('./assets/fonts/manrope-500.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Manrope';
+  src: url('./assets/fonts/manrope-600.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Manrope';
+  src: url('./assets/fonts/manrope-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  --font-ui: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+  --font-display: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, Consolas,
+    monospace;
+
+  --paper: #fbfaf7;
+  --paper-deep: #f4f1ea;
+  --ink: #25241f;
+  --ink-soft: #77756d;
+  --line: #e8e6df;
+  --accent: #ff5e3a;
+  --accent-strong: #e34a27;
+  --glass: rgba(255, 255, 255, 0.9);
+  --shadow: 0 18px 60px rgba(58, 50, 38, 0.1);
+  --heritage: #ff5e3a;
+  --btn-dark: #2c2b27;
+  --btn-dark-fg: #ffffff;
+  --usage-fg: #888479;
+
+  --shell: #fbfaf7;
+  --shell-fg: #25241f;
+  --shell-line: #e6e3dc;
+  --shell-hover: #f1eee7;
+
+  --side: #f3f1ec;
+  --side-fg: #25241f;
+  --side-line: #e6e3dc;
+  --side-muted: #aaa69c;
+  --side-idle: #6e6b63;
+  --side-hover: #ebe8e1;
+  --side-active: #e7e3da;
+  --side-active-fg: #2e2d28;
+
+  --page: #fbfaf7;
+  --bg-primary: #fbfaf7;
+  --bg-secondary: #f4f1ea;
+  --bg-tertiary: #f1eee7;
+  --bg-bubble: #f4f1ea;
+  --bg-card: #ffffff;
+  --bg-soft: #f4f1ea;
+  --bg-hover: #f1eee7;
+  --bg-chip: #f4f1ea;
+  --bg-mark: #fff0e9;
+  --border: #e8e6df;
+  --border-strong: #d8d3c8;
+  --composer-border: #dcd8ce;
+
+  --text: #25241f;
+  --text-secondary: #6e6b63;
+  --text-tertiary: #a19d93;
+  --text-display: #25241f;
+  --text-chat: #3f3d37;
+  --text-name: #3d3b36;
+  --disclaimer: #aaa69c;
+
+  --accent-soft: rgba(255, 94, 58, 0.12);
+  --accent-fg: #ffffff;
+  --accent-hover: #e34a27;
+  --accent-ring: rgba(255, 94, 58, 0.25);
+  --ink-btn: #2c2b27;
+  --ink-btn-fg: #ffffff;
+  --ink-btn-hover: #171614;
+
+  --success: #59a878;
+  --success-soft: #e8f3ec;
+  --success-border: #cfe6d8;
+  --error: #c2523a;
+  --error-soft: rgba(194, 82, 58, 0.08);
+  --error-border: rgba(194, 82, 58, 0.28);
+
+  --shadow-rail: none;
+  --shadow-card: 0 2px 8px rgba(63, 48, 34, 0.06);
+  --shadow-composer: 0 8px 30px rgba(58, 50, 38, 0.09),
+    0 1px 2px rgba(58, 50, 38, 0.04);
+  --shadow-composer-focus: 0 10px 34px rgba(58, 50, 38, 0.11),
+    0 0 0 3px rgba(255, 94, 58, 0.05);
+  --shadow-modal: 0 24px 48px -12px rgba(58, 50, 38, 0.18),
+    0 0 0 1px rgba(58, 50, 38, 0.04);
+
+  --sidebar-w: 270px;
+}
+
+body {
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--font-ui);
+}
+::selection {
+  background: rgba(255, 94, 58, 0.18);
+}
+
+/* ── Shell ──────────────────────────────────────────────────── */
+.app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--paper);
+}
+.topbar {
+  grid-row: 1;
+  background: rgba(251, 250, 247, 0.92);
+  border-bottom: 1px solid #ebe8e2;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.sidebar {
+  grid-row: 2;
+  background: var(--side);
+  border-right: 1px solid var(--side-line);
+}
+.workspace {
+  grid-row: 2;
+  background: var(--paper);
+}
+
+/* Drop the earlier ctOS decorations: no grid, no scanlines, no suffix. */
+.workspace::before,
+.workspace::after {
+  display: none;
+}
+.brand-name::after {
+  content: none;
+}
+.topbar {
+  box-shadow: none;
+}
+
+/* Brand */
+.brand-mark {
+  width: 24px;
+  height: 24px;
+  background: transparent;
+  border-radius: 0;
+  flex-shrink: 0;
+}
+.brand-name {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+.sidebar-brand {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 35px;
+  padding: 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--text);
+}
+
+/* ── Desktop ────────────────────────────────────────────────── */
+@media (min-width: 821px) {
+  .app {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  /* The thread header is the top bar in this design. */
+  .topbar {
+    display: none;
+  }
+  .sidebar,
+  .workspace {
+    grid-row: 1;
+  }
+  .workspace {
+    grid-template-rows: 63px minmax(0, 1fr) auto;
+  }
+
+  .sidebar {
+    width: 270px;
+    padding: 19px 14px 13px;
+    border-radius: 0;
+    margin: 0;
+    box-shadow: none;
+    gap: 0;
+  }
+  .sidebar-brand {
+    display: flex;
+  }
+  .sidebar-top {
+    padding: 0;
+  }
+  .new-thread {
+    height: 40px;
+    margin-top: 18px;
+    padding: 0 11px;
+    border: 1px solid #dedad0;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #3f3d37;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+    box-shadow: 0 1px 2px rgba(56, 48, 35, 0.03);
+  }
+  .new-thread:hover {
+    border-color: #ccc6ba;
+    background: #fffdf9;
+    color: var(--text);
+  }
+  .new-thread .lucide {
+    width: 15px;
+    height: 15px;
+  }
+  .new-thread kbd {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: #aaa69b;
+  }
+
+  .thread-section {
+    margin-top: 25px;
+    padding: 0 0;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .section-heading {
+    padding: 0 10px;
+    margin-bottom: 2px;
+  }
+  .section-label {
+    font-family: var(--font-ui);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #aaa69c;
+    text-transform: uppercase;
+  }
+  .section-heading button {
+    color: #aaa69c;
+  }
+  .thread-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .thread-row {
+    height: 35px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    color: #6e6b63;
+  }
+  .thread-row:hover {
+    background: #ebe8e1;
+    color: var(--text);
+  }
+  .thread-row.selected,
+  .thread-row.active {
+    background: #e7e3da;
+    color: #2e2d28;
+    font-weight: 600;
+  }
+  .thread-row time {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: #aaa69c;
+  }
+  .recent-empty {
+    font-size: 11px;
+    color: #aaa69c;
+    padding: 10px;
+  }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid #e1ddd5;
+  }
+  .footer-nav {
+    gap: 1px;
+  }
+  .footer-nav .nav-row {
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 8px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    font-weight: 500;
+    color: #6e6b63;
+  }
+  .footer-nav .nav-row:hover {
+    background: #ebe8e1;
+    color: var(--text);
+  }
+  .footer-nav .nav-row .lucide {
+    width: 14px;
+    height: 14px;
+    color: #98948b;
+  }
+
+  /* Thread header */
+  .workspace .thread-header {
+    height: 63px;
+    padding: 0 25px;
+    border-bottom: 1px solid #ebe8e2;
+    background: rgba(253, 252, 249, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .thread-title-row h1 {
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  .thread-meta {
+    margin-top: 0;
+    font-size: 9px;
+    color: #98958b;
+  }
+  .status-dot {
+    width: 5px;
+    height: 5px;
+    background: #59a878;
+    box-shadow: 0 0 0 3px #e8f3ec;
+  }
+}
+
+/* ── Conversation ───────────────────────────────────────────── */
+.conversation {
+  width: min(100%, 790px);
+  padding: 40px 0 30px;
+}
+.date-divider {
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #aaa69c;
+  opacity: 1;
+}
+
+.msg-agent-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.agent-avatar {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border: 1px solid #e9e4da;
+  border-radius: 9px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(63, 48, 34, 0.06);
+  flex-shrink: 0;
+}
+.agent-avatar .brand-mark {
+  width: 20px;
+  height: 20px;
+}
+.msg-agent-head strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: #3d3b36;
+}
+.agent-label {
+  padding: 3px 5px;
+  border-radius: 4px;
+  background: #f0ede6;
+  color: #948f87;
+  font-size: 7px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.msg-bubble {
+  max-width: min(76%, 540px);
+  background: var(--bg-bubble);
+  border: 1px solid #ece9e2;
+  border-radius: 14px;
+  color: #45433d;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.msg.assistant {
+  padding-left: 0;
+  border-left: 0;
+}
+.msg.assistant.is-thinking {
+  border-left: 0;
+}
+.msg-avatar.assistant {
+  width: 27px;
+  height: 27px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1px solid #e9e4da;
+  box-shadow: 0 2px 8px rgba(63, 48, 34, 0.06);
+}
+.msg.assistant .msg-avatar.assistant {
+  box-shadow: 0 2px 8px rgba(63, 48, 34, 0.06);
+}
+.msg-name {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+}
+.msg-text {
+  color: var(--text-chat);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.md {
+  font-feature-settings: normal;
+}
+.md p {
+  margin: 0 0 12px;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  font-family: var(--font-ui);
+  letter-spacing: -0.015em;
+}
+.md li::marker {
+  color: var(--accent);
+}
+.md code {
+  font-family: var(--font-mono);
+  background: #f5f3ee;
+  border: 1px solid #e5e1d9;
+  border-radius: 4px;
+  color: #3f3d37;
+}
+.md-code {
+  border: 1px solid #2e2e32;
+  border-radius: 11px;
+  background: #1f2023;
+  box-shadow: 0 10px 28px rgba(28, 27, 25, 0.1);
+}
+.md-code-head {
+  background: #28292d;
+  border-bottom: 1px solid #35363a;
+}
+.md-code-lang {
+  font-family: var(--font-mono);
+  color: #b7b7b8;
+}
+.md-code-copy {
+  color: #999a9c;
+}
+.md-code-copy:hover {
+  background: #35363a;
+  color: #ffffff;
+}
+.md pre > code {
+  font-family: var(--font-mono);
+  color: #d1d1d2;
+  background: none;
+  border: 0;
+}
+.thinking-bubble {
+  background: #f4f1ea;
+  border: 1px solid #eae6de;
+}
+
+/* ── Composer ───────────────────────────────────────────────── */
+.chat-footer {
+  padding: 10px 25px 13px;
+  background: linear-gradient(transparent, #fbfaf7 30%);
+}
+.composer {
+  background: #ffffff;
+  border: 1px solid var(--composer-border);
+  border-radius: 14px;
+  padding: 10px 10px 8px;
+  box-shadow: var(--shadow-composer);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.composer:focus-within {
+  border-color: #c6c0b4;
+  box-shadow: var(--shadow-composer-focus);
+}
+.composer::before {
+  content: none;
+}
+.composer-input,
+.composer .composer-input {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  letter-spacing: 0;
+  color: #383631;
+  padding: 8px 8px 6px;
+}
+.composer-input::placeholder,
+.composer-input::placeholder {
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  color: #aaa69d;
+}
+.send-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #2c2b27;
+  color: #ffffff;
+  box-shadow: none;
+}
+.send-btn:not(:disabled) {
+  box-shadow: none;
+}
+.send-btn:hover:not(:disabled) {
+  background: var(--accent);
+}
+.send-btn:disabled {
+  background: #f1eee7;
+  color: #aaa69d;
+}
+.composer-under .disclaimer,
+.disclaimer {
+  color: #aaa69c;
+  font-size: 8px;
+}
+.model-pick .model-chip,
+.model-chip {
+  border: 0;
+  background: transparent;
+  color: #77756d;
+  font-size: 9px;
+  border-radius: 7px;
+}
+.model-pick .model-chip:hover,
+.model-chip:hover {
+  background: #f4f2ed;
+}
+
+/* ── Home ───────────────────────────────────────────────────── */
+.home-title {
+  font-family: var(--font-ui);
+  font-size: clamp(28px, 3.4vw, 36px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--text);
+}
+.home-sub {
+  font-size: 14px;
+  color: #77756d;
+}
+.home-hero-chip {
+  background: #ffffff;
+  border: 1px solid #e9e4da;
+  box-shadow: 0 2px 8px rgba(63, 48, 34, 0.06);
+}
+.home-card {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(56, 48, 35, 0.03);
+}
+.home-card:hover {
+  border-color: #ddd7ca;
+  background: #fffdf9;
+}
+
+/* ── Buttons, chips and rails ───────────────────────────────── */
+.tool-button.primary,
+.settings-btn.primary {
+  background: #2c2b27;
+  color: #ffffff;
+}
+.tool-button.primary:hover,
+.settings-btn.primary:hover {
+  background: var(--accent);
+}
+.project-switcher {
+  border: 1px solid #e3dfd7;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #5d5a53;
+  font-size: 10px;
+  height: 31px;
+}
+.icon-btn {
+  border-radius: 8px;
+  color: #6e6b63;
+}
+.overlay {
+  background: rgba(37, 36, 31, 0.36);
+}
+.search-modal {
+  border-radius: 14px;
+}
+.settings-nav {
+  background: #f3f1ec;
+}
+.settings-nav-item.active,
+.recent-item.active {
+  background: #e7e3da;
+  color: #2e2d28;
+}
+.seg-btn.on {
+  background: #ffffff;
+}
+
+/* ── Phone shell ────────────────────────────────────────────── */
+@media (max-width: 820px) {
+  .app {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .topbar {
+    grid-row: 1;
+  }
+  .sidebar,
+  .workspace {
+    grid-row: 2;
+  }
+  .sidebar {
+    padding: 18px 14px 13px;
+    border-right: 1px solid var(--side-line);
+  }
+  .sidebar-brand {
+    display: flex;
+    padding: 0 4px 10px;
+  }
+  .thread-header {
+    min-height: 0;
+    padding: 14px 16px;
+  }
+  .thread-title-row h1 {
+    font-size: 16px;
+  }
+  .brand-name {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .home {
+    padding: 16px 16px 18px;
+  }
+  .home-title {
+    font-size: 28px;
+  }
+}

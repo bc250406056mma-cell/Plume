@@ -1,12 +1,5 @@
-import {
-  Archive,
-  Code2,
-  MessageSquare,
-  MoreHorizontal,
-  Plus,
-  Settings,
-  User,
-} from 'lucide-react';
+import { MessageSquare, MoreHorizontal, Plus, Settings, User } from 'lucide-react';
+import BrandMark from './BrandMark';
 import type { Conversation } from '../history';
 
 type Props = {
@@ -59,28 +52,18 @@ export default function Sidebar({
     <>
       {open && <div className="sidebar-scrim" onClick={onClose} />}
       <aside className={`sidebar${open ? ' open' : ''}${collapsed ? ' collapsed' : ''}`}>
+        <div className="sidebar-brand">
+          <BrandMark />
+          <span>Plume</span>
+        </div>
         <div className="sidebar-top">
           <button className="new-thread" type="button" onClick={onNewChat}>
             <span>
               <Plus />
-              New session
+              New thread
             </span>
             <kbd>⌘ N</kbd>
           </button>
-          <nav className="primary-nav" aria-label="Sections">
-            <button className="nav-row active" type="button" aria-current="page">
-              <MessageSquare />
-              Sessions
-            </button>
-            <button className="nav-row" type="button" title="Coming soon">
-              <Code2 />
-              Projects
-            </button>
-            <button className="nav-row" type="button" title="Coming soon">
-              <Archive />
-              Archive
-            </button>
-          </nav>
         </div>
 
         <div className="thread-section">

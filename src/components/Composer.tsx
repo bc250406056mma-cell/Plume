@@ -508,7 +508,7 @@ export default function Composer({
           className="composer-input"
           rows={1}
           value={value}
-          placeholder={placeholder ?? 'type a command…'}
+          placeholder={placeholder ?? 'Message Plume…'}
           onChange={(e) => {
             setValue(e.target.value);
             grow();
