@@ -1290,3 +1290,16 @@ html[data-theme='dark'] .composer:focus-within {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Hero line: keep the phrase in the middle of the free space above the
+   composer. Auto margins on both ends centre it and collapse to zero
+   when the space is short, so nothing gets clipped. */
+.home-head {
+  justify-content: flex-start;
+}
+.home-head > .home-hero-chip {
+  margin-top: auto;
+}
+.home-head > .home-sub {
+  margin-bottom: auto;
+}
