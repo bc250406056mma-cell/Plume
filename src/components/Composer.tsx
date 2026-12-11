@@ -26,6 +26,8 @@ type Props = {
   /** Picked model; null means Auto. */
   model?: ModelInfo | null;
   onPickModel?: (model: ModelInfo | null) => void;
+  /** Line under the input — Claude puts it left of the model chip. */
+  disclaimer?: string;
 };
 
 type MicState = 'idle' | 'recording' | 'transcribing';
@@ -90,6 +92,7 @@ export default function Composer({
   prefill,
   model = null,
   onPickModel,
+  disclaimer = 'Plume can make mistakes. Review generated code before applying.',
 }: Props) {
   const [value, setValue] = useState('');
   const [files, setFiles] = useState<Attachment[]>([]);
@@ -279,79 +282,98 @@ export default function Composer({
   };
 
   return (
-    <div className="composer">
-      <textarea
-        ref={ref}
-        className="composer-input"
-        rows={1}
-        value={value}
-        placeholder={placeholder ?? 'Ask Plume to build, debug, or explain…'}
-        onChange={(e) => {
-          setValue(e.target.value);
-          grow();
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && !e.shiftKey && enterSends()) {
-            e.preventDefault();
-            submit();
-          }
-        }}
-      />
-      {micError && <div className="mic-hint">{micError}</div>}
-      {files.length > 0 && (
-        <div className="attach-row">
-          {files.map((f, i) => (
-            <span className="attach-chip" key={`${f.name}-${i}`}>
-              {f.kind === 'image' && f.data ? (
-                <img className="attach-thumb" src={f.data} alt="" />
-              ) : (
-                <Paperclip className="attach-ico" />
-              )}
-              <span className="attach-name">{f.name}</span>
-              <button
-                className="attach-x"
-                type="button"
-                aria-label={`Remove ${f.name}`}
-                onClick={() => setFiles((v) => v.filter((_, j) => j !== i))}
-              >
-                <X />
-              </button>
-            </span>
-          ))}
+    <div className="composer-shell">
+      <div className="composer">
+        <textarea
+          ref={ref}
+          className="composer-input"
+          rows={1}
+          value={value}
+          placeholder={placeholder ?? 'Ask Plume to build, debug, or explain…'}
+          onChange={(e) => {
+            setValue(e.target.value);
+            grow();
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && enterSends()) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+        />
+        {micError && <div className="mic-hint">{micError}</div>}
+        {files.length > 0 && (
+          <div className="attach-row">
+            {files.map((f, i) => (
+              <span className="attach-chip" key={`${f.name}-${i}`}>
+                {f.kind === 'image' && f.data ? (
+                  <img className="attach-thumb" src={f.data} alt="" />
+                ) : (
+                  <Paperclip className="attach-ico" />
+                )}
+                <span className="attach-name">{f.name}</span>
+                <button
+                  className="attach-x"
+                  type="button"
+                  aria-label={`Remove ${f.name}`}
+                  onClick={() => setFiles((v) => v.filter((_, j) => j !== i))}
+                >
+                  <X />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+        <input
+          ref={fileRef}
+          className="attach-input"
+          type="file"
+          multiple
+          accept="image/*,.txt,.md,.markdown,.csv,.json,.js,.ts,.tsx,.jsx,.py,.java,.kt,.c,.cpp,.h,.cs,.go,.rs,.rb,.php,.sh,.bat,.ps1,.yml,.yaml,.toml,.xml,.html,.css,.sql,.log,.ini,.cfg,.env,.swift,.dart,.r,.m,.mm,.vue,.svelte"
+          onChange={(e) => void addFiles(e.target.files)}
+        />
+        <div className="composer-bar">
+          <button
+            className="composer-tool"
+            title="Attach file"
+            type="button"
+            onClick={() => fileRef.current?.click()}
+          >
+            <Paperclip />
+          </button>
+          <div className="composer-right">
+            <button
+              className={`composer-tool mic-btn${mic === 'recording' ? ' recording' : ''}`}
+              title={
+                mic === 'recording'
+                  ? 'Stop & transcribe'
+                  : mic === 'transcribing'
+                    ? 'Transcribing…'
+                    : 'Voice input'
+              }
+              type="button"
+              disabled={mic === 'transcribing'}
+              onClick={() => void toggleMic()}
+            >
+              {mic === 'recording' ? <Square /> : <Mic />}
+            </button>
+            {enterSends() && (value.trim().length > 0 || files.length > 0) && (
+              <span className="composer-hint">Enter ↵</span>
+            )}
+            <button
+              className="send-btn"
+              type="button"
+              disabled={!value.trim() && files.length === 0}
+              onClick={submit}
+              title="Send"
+            >
+              <ArrowUp />
+            </button>
+          </div>
         </div>
-      )}
-      <input
-        ref={fileRef}
-        className="attach-input"
-        type="file"
-        multiple
-        accept="image/*,.txt,.md,.markdown,.csv,.json,.js,.ts,.tsx,.jsx,.py,.java,.kt,.c,.cpp,.h,.cs,.go,.rs,.rb,.php,.sh,.bat,.ps1,.yml,.yaml,.toml,.xml,.html,.css,.sql,.log,.ini,.cfg,.env,.swift,.dart,.r,.m,.mm,.vue,.svelte"
-        onChange={(e) => void addFiles(e.target.files)}
-      />
-      <div className="composer-bar">
-        <button
-          className="composer-tool"
-          title="Attach file"
-          type="button"
-          onClick={() => fileRef.current?.click()}
-        >
-          <Paperclip />
-        </button>
-        <button
-          className={`composer-tool mic-btn${mic === 'recording' ? ' recording' : ''}`}
-          title={
-            mic === 'recording'
-              ? 'Stop & transcribe'
-              : mic === 'transcribing'
-                ? 'Transcribing…'
-                : 'Voice input'
-          }
-          type="button"
-          disabled={mic === 'transcribing'}
-          onClick={() => void toggleMic()}
-        >
-          {mic === 'recording' ? <Square /> : <Mic />}
-        </button>
+      </div>
+      <div className="composer-under">
+        <span className="disclaimer">{disclaimer}</span>
         <div className="model-pick" ref={pickRef}>
           <button
             className={`model-chip${pickerOpen ? ' open' : ''}`}
@@ -423,20 +445,6 @@ export default function Composer({
               })}
             </div>
           )}
-        </div>
-        <div className="composer-right">
-          {enterSends() && (value.trim().length > 0 || files.length > 0) && (
-            <span className="composer-hint">Enter ↵</span>
-          )}
-          <button
-            className="send-btn"
-            type="button"
-            disabled={!value.trim() && files.length === 0}
-            onClick={submit}
-            title="Send"
-          >
-            <ArrowUp />
-          </button>
         </div>
       </div>
     </div>

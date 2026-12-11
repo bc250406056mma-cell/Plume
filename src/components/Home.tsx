@@ -250,9 +250,6 @@ export default function Home({ onSend, name, model, onPickModel }: Props) {
             model={model}
             onPickModel={onPickModel}
           />
-          <div className="disclaimer">
-            Plume can make mistakes. Review generated code before applying.
-          </div>
         </div>
       </div>
     </div>

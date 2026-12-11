@@ -4497,6 +4497,8 @@ html[data-theme='dark'] .memory-switch button:not(.active) {
 }
 
 /* ── 7. Conversation ─────────────────────────────────────── */
+/* Claude's structure: an open, centered message column sitting
+   straight on the workspace — no card, no chrome. */
 .chat {
   grid-row: 2;
   position: relative;
@@ -4508,43 +4510,9 @@ html[data-theme='dark'] .memory-switch button:not(.active) {
 }
 .conversation {
   width: min(100%, 780px);
-  margin: 18px auto 24px;
+  margin: 0 auto;
   position: relative;
-  background: var(--glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--ink);
-  border-radius: 0;
-  box-shadow: var(--shadow);
-  padding: 30px 34px 36px;
-}
-.app.edition-florence .conversation::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 3px;
-  height: 30px;
-  background: var(--accent);
-}
-.app.edition-florence .conversation::after {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 20px;
-  height: 20px;
-  border-right: 3px solid var(--accent);
-  border-bottom: 3px solid var(--accent);
-}
-.app.edition-frontier .conversation {
-  border-top: 5px solid var(--ink);
-  box-shadow: var(--shadow), inset 4px 0 0 var(--accent);
-}
-.app.edition-frontier .conversation::before,
-.app.edition-frontier .conversation::after {
-  display: none;
+  padding: 22px 0 30px;
 }
 .date-divider {
   display: flex;
@@ -4567,12 +4535,23 @@ html[data-theme='dark'] .memory-switch button:not(.active) {
   background: var(--line);
 }
 .msg {
-  display: grid;
-  grid-template-columns: 30px minmax(0, 1fr);
-  gap: 12px;
+  display: block;
   margin-bottom: 26px;
   position: relative;
   animation: msg-in 0.18s ease both;
+}
+/* Claude structure: the user's words sit in a right-hugging card,
+   the assistant answers plainly on the page. */
+.msg-user {
+  display: flex;
+  justify-content: flex-end;
+}
+.user-card {
+  max-width: 78%;
+  min-width: 0;
+  background: var(--bg-bubble);
+  border-radius: 10px;
+  padding: 10px 14px;
 }
 .message-avatar,
 .agent-avatar {
@@ -4636,10 +4615,17 @@ html[data-theme='dark'] .memory-switch button:not(.active) {
   color: var(--ink-soft);
   opacity: 0.8;
 }
-.msg-copy {
-  margin-left: auto;
+/* actions row under an assistant reply (Claude puts copy/retry there) */
+.msg-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 8px;
 }
-.agent-message:hover .msg-copy {
+.msg-copy {
+  opacity: 0.7;
+}
+.msg-agent:hover .msg-copy {
   opacity: 1;
 }
 .msg-body {
@@ -4721,16 +4707,36 @@ html[data-theme='dark'] .activity-card {
   flex-direction: column;
   align-items: center;
 }
-.chat-footer .composer {
+.chat-footer .composer-shell {
   width: min(780px, 100%);
+  margin: 0 auto;
+}
+.chat-footer .composer {
+  width: 100%;
   max-width: none;
   margin: 0;
 }
-.chat-footer .disclaimer {
-  width: min(780px, 100%);
-  max-width: none;
-  margin: 7px 0 0;
-  text-align: center;
+/* Claude's under-row: disclaimer left, model chip right, both outside
+   the input card. */
+.composer-under {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 7px;
+}
+.composer-under .disclaimer {
+  margin: 0;
+  text-align: left;
+  min-width: 0;
+}
+.composer-under .model-pick {
+  margin-left: auto;
+}
+.composer-under .model-pop {
+  left: auto;
+  right: 0;
 }
 .composer {
   display: flex;
@@ -4829,7 +4835,7 @@ html[data-theme='dark'] .composer {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-left: 4px;
+  margin-left: auto;
 }
 .composer-hint {
   font-family: var(--font-mono);
@@ -4932,12 +4938,13 @@ html[data-theme='dark'] .composer {
   position: relative;
   z-index: 2;
 }
-.home-composer .composer {
+.home-composer .composer-shell {
   width: min(780px, 100%);
   margin: 0 auto;
 }
-.home-composer .disclaimer {
-  text-align: center;
+.home-composer .composer {
+  width: 100%;
+  margin: 0;
 }
 
 /* ── 10. Changes pop-over ────────────────────────────────── */

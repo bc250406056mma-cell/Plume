@@ -951,7 +951,6 @@ export default function App() {
     Date.now();
   const trimmedName = name.trim();
   const isNamed = !!trimmedName && trimmedName.toLowerCase() !== 'guest';
-  const userInitial = isNamed ? trimmedName.charAt(0).toUpperCase() : 'Y';
   const initials = isNamed
     ? trimmedName
         .split(/\s+/)
@@ -1217,7 +1216,6 @@ export default function App() {
                 messages={messages}
                 thinking={thinking}
                 since={since}
-                initial={userInitial}
               />
               <div className="chat-footer">
                 <Composer
@@ -1226,9 +1224,6 @@ export default function App() {
                   model={picked}
                   onPickModel={pickModel}
                 />
-                <div className="disclaimer">
-                  Plume can make mistakes. Review generated code before applying.
-                </div>
               </div>
             </>
           ) : (

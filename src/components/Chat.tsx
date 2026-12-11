@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Copy, Feather } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import type { Msg } from '../data/mock';
 import type { Attachment } from '../api';
 import Markdown from './Markdown';
@@ -9,8 +9,6 @@ type Props = {
   thinking: boolean;
   /** When the thread started — heads the date divider. */
   since?: number;
-  /** Letter shown in the user's avatar. */
-  initial?: string;
 };
 
 /** Images are rendered as pictures now, so their "📎 name" chip lines in the
@@ -51,12 +49,7 @@ const dividerLabel = (ts: number): string => {
   return `${day}, ${fmtTime(ts)}`.toUpperCase();
 };
 
-export default function Chat({
-  messages,
-  thinking,
-  since,
-  initial = 'Y',
-}: Props) {
+export default function Chat({ messages, thinking, since }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [viewer, setViewer] = useState<string | null>(null);
@@ -124,15 +117,8 @@ export default function Chat({
     );
     const body = stripImageChips(m.text, new Set(imgs.map((a) => a.name)));
     return (
-      <div key={m.id} className="user-message msg">
-        <div className="message-avatar" aria-hidden="true">
-          {initial}
-        </div>
-        <div className="message-body">
-          <div className="message-label">
-            <strong>You</strong>
-            {m.ts ? <time>{fmtTime(m.ts)}</time> : null}
-          </div>
+      <div key={m.id} className="msg msg-user">
+        <div className="user-card">
           {imgs.length > 0 && (
             <div className="msg-imgs">
               {imgs.map((a) => (
@@ -165,55 +151,38 @@ export default function Chat({
               m.role === 'user' ? (
                 renderUser(m)
               ) : (
-                <div key={m.id} className="agent-message msg">
-                  <div className="agent-avatar" aria-hidden="true">
-                    <Feather />
-                  </div>
-                  <div className="agent-content">
-                    <div className="message-label">
-                      <strong>Plume</strong>
-                      <span className="agent-pill">Agent</span>
-                      {m.ts ? <time>{fmtTime(m.ts)}</time> : null}
-                      {m.id !== inlineThinkingId && !m.error && (
-                        <button
-                          className={`msg-copy${copiedId === m.id ? ' copied' : ''}`}
-                          type="button"
-                          aria-label="Copy response"
-                          title="Copy"
-                          onClick={() => void copy(m.id, m.text)}
-                        >
-                          {copiedId === m.id ? <Check /> : <Copy />}
-                          <span>{copiedId === m.id ? 'Copied' : 'Copy'}</span>
-                        </button>
-                      )}
-                    </div>
-                    {m.id === inlineThinkingId ? (
-                      workingRow
-                    ) : (
+                <div key={m.id} className="msg msg-agent">
+                  {m.id === inlineThinkingId ? (
+                    workingRow
+                  ) : (
+                    <>
                       <div
                         className={m.error ? 'msg-text error' : 'msg-text md-text'}
                       >
                         {m.error ? m.text : <Markdown>{m.text}</Markdown>}
                       </div>
-                    )}
-                  </div>
+                      {!m.error && (
+                        <div className="msg-actions">
+                          <button
+                            className={`msg-copy${copiedId === m.id ? ' copied' : ''}`}
+                            type="button"
+                            aria-label="Copy response"
+                            title="Copy"
+                            onClick={() => void copy(m.id, m.text)}
+                          >
+                            {copiedId === m.id ? <Check /> : <Copy />}
+                            <span>{copiedId === m.id ? 'Copied' : 'Copy'}</span>
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
                 </div>
               ),
             )}
 
           {thinking && !inlineThinkingId && (
-            <div className="agent-message msg">
-              <div className="agent-avatar" aria-hidden="true">
-                <Feather />
-              </div>
-              <div className="agent-content">
-                <div className="message-label">
-                  <strong>Plume</strong>
-                  <span className="agent-pill">Agent</span>
-                </div>
-                {workingRow}
-              </div>
-            </div>
+            <div className="msg msg-agent">{workingRow}</div>
           )}
         </div>
       </div>
