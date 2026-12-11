@@ -1266,3 +1266,27 @@ html[data-theme='dark'] .composer:focus-within {
   width: 16px;
   height: 16px;
 }
+
+/* Model chip: long names get the room they need, stop at a cap, then
+   fade out with an ellipsis instead of clipping mid-letter. */
+.composer-right .model-pick {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.composer-right .model-chip {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: min(260px, 46vw);
+  overflow: hidden;
+}
+.model-chip-dot,
+.model-chip .model-chip-caret {
+  flex: 0 0 auto;
+}
+.model-chip-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
