@@ -1,5 +1,10 @@
 name: Android APK
 
+# NOTE: This job is currently blocked before it starts: GitHub reports
+# "The job was not started because your account is locked due to a billing
+# issue." Fix the billing problem in GitHub -> Settings -> Billing, then the
+# job below runs on the next push to main and publishes the release
+# "android-latest" with Plume.apk as the asset.
 on:
   push:
     branches: [main]
@@ -7,6 +12,10 @@ on:
 
 permissions:
   contents: write
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
 
 jobs:
   release:
@@ -40,6 +49,15 @@ jobs:
       - name: Ensure Android platform
         run: sdkmanager "platforms;android-37" || true
 
+      - name: Check signing secrets
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_B64 is empty. Add ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in repo Settings -> Secrets."
+            exit 1
+          fi
+
       - name: Write release keystore
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
@@ -55,13 +73,14 @@ jobs:
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon
 
+      # A fixed tag means the release always keeps the same URL; the asset is
+      # replaced on every push instead of making a new release each time.
       - name: Publish GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          cp android/app/build/outputs/apk/release/app-release.apk Plume.apk
-          gh release view android-latest --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
-            gh release create android-latest --repo "$GITHUB_REPOSITORY" \
-              --title "Plume Android APK" \
-              --notes "Latest Plume Android build. Download **Plume.apk** and install it on your device."
-          gh release upload android-latest Plume.apk --repo "$GITHUB_REPOSITORY" --clobber
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Plume Android APK
+          body: "Latest Plume Android build. Download **Plume.apk** and install it on your device."
+          files: android/app/build/outputs/apk/release/app-release.apk
+          overwrite_files: true
+          make_latest: false
