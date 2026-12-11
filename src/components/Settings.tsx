@@ -12,6 +12,7 @@ import {
   Loader2,
   Mic,
   Moon,
+  Palette,
   Plus,
   Puzzle,
   Router,
@@ -44,6 +45,7 @@ import {
   fetchLatestVersion,
   isNewer,
 } from '../version';
+import { EDITIONS, EDITION_ORDER, type Edition } from '../editions';
 
 type Theme = 'light' | 'dark' | 'system';
 
@@ -52,6 +54,9 @@ type Props = {
   onClose: () => void;
   theme: Theme;
   setTheme: (t: Theme) => void;
+  /** Active workspace edition (the theme grid in Appearance). */
+  edition: Edition;
+  setEdition: (e: Edition) => void;
   onNewChat: () => void;
   onClearHistory: () => void;
   /** Section to jump to when the dialog opens (sidebar profile → Account). */
@@ -82,6 +87,7 @@ type Props = {
 const SECTIONS = [
   { id: 'account', label: 'Account', icon: User, group: 'Account' },
   { id: 'general', label: 'General', icon: SlidersHorizontal, group: 'Preferences' },
+  { id: 'appearance', label: 'Appearance', icon: Palette, group: 'Preferences' },
   { id: 'models', label: 'Models', icon: Cpu, group: 'Preferences' },
   { id: 'voice', label: 'Voice & audio', icon: Mic, group: 'Preferences' },
   { id: 'personalization', label: 'Personalization', icon: Sparkles, group: 'Preferences' },
@@ -154,6 +160,8 @@ export default function Settings({
   onClose,
   theme,
   setTheme,
+  edition,
+  setEdition,
   onNewChat,
   onClearHistory,
   openSection,
@@ -563,13 +571,14 @@ export default function Settings({
             </>
           )}
 
-          {section === 'general' && (
+          {section === 'appearance' && (
             <>
-              <h2 className="settings-heading">General</h2>
-              <p className="settings-sub">Chat and app preferences.</p>
-              <div className="settings-row">
+              <h2 className="settings-heading">Appearance</h2>
+              <p className="settings-sub">Light or dark, and the workspace edition.</p>
+
+              <div className="settings-row mode-row">
                 <div>
-                  <div className="settings-row-label">Appearance</div>
+                  <div className="settings-row-label">Mode</div>
                   <div className="settings-row-desc">
                     Choose how Plume looks on this device
                   </div>
@@ -592,6 +601,45 @@ export default function Settings({
                   ))}
                 </div>
               </div>
+
+              <div className="settings-row stack">
+                <div>
+                  <div className="settings-row-label">Theme</div>
+                  <div className="settings-row-desc">
+                    Workspace edition — paints the whole app, paper to ink
+                  </div>
+                </div>
+                <div className="theme-grid" role="group" aria-label="Theme">
+                  {EDITION_ORDER.map((key) => {
+                    const meta = EDITIONS[key];
+                    const on = edition === key;
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className={`theme-card${on ? ' on' : ''}`}
+                        aria-pressed={on}
+                        onClick={() => setEdition(key)}
+                      >
+                        <span className="theme-card-swatches" aria-hidden="true">
+                          {meta.swatch.map((c) => (
+                            <i key={c} style={{ background: c }} />
+                          ))}
+                        </span>
+                        <span className="theme-card-name">{meta.label}</span>
+                        <span className="theme-card-era">{meta.heritage}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          )}
+
+          {section === 'general' && (
+            <>
+              <h2 className="settings-heading">General</h2>
+              <p className="settings-sub">Chat and app preferences.</p>
 
               <div className="settings-row">
                 <div>

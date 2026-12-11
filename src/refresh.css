@@ -10,7 +10,6 @@
   /* The dynamic viewport keeps the composer above the phone keyboard. */
   .app {
     height: 100dvh;
-    height: 100svh;
   }
   .chat,
   .home,
@@ -391,5 +390,79 @@ html.is-native {
   .home .disclaimer {
     margin-top: 4px;
     font-size: 10.5px;
+  }
+}
+
+/* ── Phones: the home column may be taller than the screen ─────
+   The head keeps its content height (it must not shrink), the page
+   scrolls, and the composer sticks to the bottom so the input box is
+   always in reach. Without this, a 320×568 screen pushed the cards
+   under the composer and cut off "Build & debug". */
+@media (max-width: 820px) {
+  .home-inner {
+    justify-content: flex-start;
+  }
+  /* The greeting block scrolls on its own; the composer keeps its place
+     at the bottom and never covers a card. Auto margins keep the block
+     centred while it fits and collapse when it does not. */
+  .home-head {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    justify-content: flex-start;
+  }
+  .home-head > .home-hero-chip {
+    margin-top: auto;
+  }
+  .home-head > .home-cards {
+    margin-bottom: auto;
+  }
+  .home-composer {
+    padding-top: 8px;
+  }
+}
+
+/* Short landscape phones: drop the hero tile and the composer footer so
+   the input box, the greeting and the cards all keep room. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .home-hero-chip {
+    display: none;
+  }
+  .composer-under {
+    display: none;
+  }
+  .workspace {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .thread-header {
+    min-height: 0;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .thread-meta,
+  .sequence-label {
+    display: none;
+  }
+}
+
+/* ── Landscape on a notched phone: keep the bars and text out of the
+   cut-outs. Page padding uses the larger of the design value and the
+   safe-area inset. */
+@media (max-width: 900px) and (orientation: landscape) {
+  .topbar {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .thread-header,
+  .chat,
+  .chat-footer,
+  .home {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .sidebar {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-top: calc(12px + env(safe-area-inset-top));
   }
 }

@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight,
-  Check,
-  FileText,
   Folder,
-  GitBranch,
   Menu,
   MoreHorizontal,
   PanelLeft,
-  Terminal,
 } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import BrandMark from './components/BrandMark';
@@ -37,6 +32,7 @@ import {
   type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
+import { EDITIONS, readEdition, type Edition } from './editions';
 import { personalizePrompt } from './personalize';
 import {
   currentAccount,
@@ -97,9 +93,6 @@ const writeSet = (k: string, s: Set<string>) => {
 
 type Theme = 'light' | 'dark' | 'system';
 
-/** Which memory the workspace wears: Firenze (warm) or Frontier (cold). */
-type Edition = 'florence' | 'frontier';
-
 export default function App() {
   const [theme, setTheme] = useState<Theme>(() => {
     const saved = localStorage.getItem('plume-theme');
@@ -110,14 +103,10 @@ export default function App() {
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches,
   );
-  // Workspace memory: Firenze (default) or Frontier — persisted.
-  const [edition, setEdition] = useState<Edition>(
-    () => (localStorage.getItem('plume-edition') === 'frontier' ? 'frontier' : 'florence'),
+  // Workspace memory: which edition paints the app — persisted.
+  const [edition, setEdition] = useState<Edition>(() =>
+    readEdition(localStorage.getItem('plume-edition')),
   );
-  // "Review changes" pop-over in the thread header (design preview).
-  const [changesOpen, setChangesOpen] = useState(false);
-  const [changesApplied, setChangesApplied] = useState(false);
-  const changesRef = useRef<HTMLDivElement>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [thinking, setThinking] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -400,23 +389,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [messages]);
-
-  // The thread-header changes pop-over closes on outside click / Escape.
-  useEffect(() => {
-    if (!changesOpen) return;
-    const onDown = (e: MouseEvent) => {
-      if (!changesRef.current?.contains(e.target as Node)) setChangesOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setChangesOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [changesOpen]);
 
   // Settings → About flips this flag; listen so the toggle applies at once.
   useEffect(() => {
@@ -949,8 +921,6 @@ export default function App() {
   // (App state above stays mounted, so returning from it loses no chats.)
   if (!authed) return <Auth onAuthed={handleAuthed} onGuest={handleGuest} />;
 
-  const isFlorence = edition === 'florence';
-
   return (
     <div className={`app theme-${resolved} edition-${edition}`}>
       <Sidebar
@@ -1004,7 +974,7 @@ export default function App() {
               <BrandMark />
               <span className="brand-name">Plume</span>
               <span className="heritage-edition">
-                {isFlorence ? 'Firenze · 1476' : 'The Colonies · 1776'}
+                {EDITIONS[edition].heritage}
               </span>
             </span>
             <span className="topbar-divider" />
@@ -1025,17 +995,13 @@ export default function App() {
             <span />
           </div>
           <div className="vertical-mark" aria-hidden="true">
-            {isFlorence
-              ? 'Plume / Firenze / Memory 01'
-              : 'Plume / Frontier / Memory 03'}
+            {EDITIONS[edition].mark}
           </div>
 
           <div className="thread-header">
             <div className="thread-head">
               <span className="sequence-label">
-                {isFlorence
-                  ? 'Sequence 01 · Agent memory'
-                  : 'Sequence 03 · Frontier protocol'}
+                {EDITIONS[edition].sequence}
               </span>
               <div className="thread-title-row">
                 <h1>{inChat ? (activeTitle ?? 'New thread') : 'New thread'}</h1>
@@ -1046,91 +1012,6 @@ export default function App() {
               <div className="thread-meta">
                 <span className="status-dot" />
                 <span>Ready · plume-dashboard</span>
-              </div>
-            </div>
-            <div className="header-tools">
-              <div className="memory-switch" role="group" aria-label="Memory">
-                <button
-                  type="button"
-                  className={isFlorence ? 'active' : ''}
-                  aria-pressed={isFlorence}
-                  onClick={() => setEdition('florence')}
-                >
-                  Firenze
-                </button>
-                <button
-                  type="button"
-                  className={!isFlorence ? 'active' : ''}
-                  aria-pressed={!isFlorence}
-                  onClick={() => setEdition('frontier')}
-                >
-                  Frontier
-                </button>
-              </div>
-              <div className="changes-wrap" ref={changesRef}>
-                <button
-                  className="tool-button primary"
-                  type="button"
-                  aria-expanded={changesOpen}
-                  onClick={() => setChangesOpen((v) => !v)}
-                >
-                  <GitBranch />
-                  <span className="button-label">Review changes</span>
-                  <span className="count-badge">3</span>
-                </button>
-                {changesOpen && (
-                  <div
-                    className="changes-card changes-pop"
-                    role="dialog"
-                    aria-label="Review changes"
-                  >
-                    <div className="changes-header">
-                      <div>
-                        <GitBranch />
-                        <strong>3 files changed</strong>
-                        <span className="diff-total">+127 −7</span>
-                      </div>
-                      <button type="button" title="Design preview">
-                        Open diff
-                        <ArrowUpRight />
-                      </button>
-                    </div>
-                    <div className="file-list">
-                      {[
-                        {
-                          path: 'src/components/CommandMenu.tsx',
-                          add: '+84',
-                          del: '',
-                        },
-                        { path: 'src/hooks/useKeyboard.ts', add: '+31', del: '−4' },
-                        { path: 'src/app.tsx', add: '+12', del: '−3' },
-                      ].map((f) => (
-                        <div className="file-row" key={f.path}>
-                          <FileText />
-                          <span>{f.path}</span>
-                          <span className="file-diff">
-                            <i>{f.add}</i>
-                            {f.del && <b>{f.del}</b>}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="agent-actions">
-                      <button
-                        type="button"
-                        disabled={changesApplied}
-                        onClick={() => setChangesApplied(true)}
-                      >
-                        <Check />
-                        {changesApplied ? 'Applied' : 'Apply changes'}
-                      </button>
-                      <button type="button" title="Design preview">
-                        <Terminal />
-                        Open terminal
-                      </button>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -1202,6 +1083,8 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         theme={theme}
         setTheme={setTheme}
+        edition={edition}
+        setEdition={setEdition}
         onNewChat={newChat}
         onClearHistory={clearAllHistory}
         name={name}
