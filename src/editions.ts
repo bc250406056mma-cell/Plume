@@ -2,9 +2,17 @@
  * The workspace's visual editions — the palettes Settings → Appearance
  * switches between. Each edition repaints the app through `.app.edition-*`
  * CSS variables; Tangent (the default) is the `:root` skin in tangent.css.
+ * Ghost is the exception: it is a full dark theme of its own, so it
+ * forces the dark palette regardless of the light/dark mode setting.
  */
 
-export type Edition = 'tangent' | 'florence' | 'edo' | 'frontier' | 'meridian';
+export type Edition =
+  | 'tangent'
+  | 'ghost'
+  | 'florence'
+  | 'edo'
+  | 'frontier'
+  | 'meridian';
 
 export type EditionMeta = {
   /** Short name on the settings card. */
@@ -18,6 +26,7 @@ export type EditionMeta = {
 /** Display order: newest first, Tangent leads as the default. */
 export const EDITION_ORDER: Edition[] = [
   'tangent',
+  'ghost',
   'florence',
   'edo',
   'frontier',
@@ -29,6 +38,11 @@ export const EDITIONS: Record<Edition, EditionMeta> = {
     label: 'Tangent',
     note: 'Warm paper · coral',
     swatch: ['#fbfaf7', '#25241f', '#ff5e3a'],
+  },
+  ghost: {
+    label: 'Ghost',
+    note: 'Full dark · zinc',
+    swatch: ['#0a0a0c', '#ececee', '#818cf8'],
   },
   florence: {
     label: 'Firenze',
@@ -58,3 +72,7 @@ export function readEdition(value: string | null): Edition {
     ? (value as Edition)
     : 'tangent';
 }
+
+/** Ghost is a dark-only edition: force the dark palette under it. */
+export const forcesDark = (edition: Edition): boolean =>
+  edition === 'ghost';

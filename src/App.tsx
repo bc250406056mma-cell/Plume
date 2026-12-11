@@ -32,7 +32,7 @@ import {
   type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
-import { readEdition, type Edition } from './editions';
+import { forcesDark, readEdition, type Edition } from './editions';
 import { personalizePrompt } from './personalize';
 import {
   currentAccount,
@@ -284,7 +284,13 @@ export default function App() {
       : SYSTEM_PROMPT;
 
   const resolved: 'light' | 'dark' =
-    theme === 'system' ? (systemDark ? 'dark' : 'light') : theme;
+    forcesDark(edition)
+      ? 'dark'
+      : theme === 'system'
+        ? systemDark
+          ? 'dark'
+          : 'light'
+        : theme;
 
   // System theme changes while "System" is selected.
   useEffect(() => {
@@ -301,7 +307,7 @@ export default function App() {
     localStorage.setItem('plume-edition', edition);
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', resolved === 'dark' ? '#191815' : '#fbfaf7');
+      ?.setAttribute('content', resolved === 'dark' ? '#0a0a0c' : '#fbfaf7');
   }, [theme, resolved, edition]);
 
   // Interface language chosen in Settings → General.
