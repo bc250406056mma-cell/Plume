@@ -1,8 +1,7 @@
 /* ════════════════════════════════════════════════════════════════
    Minimal — the zinc/serif skin. Loaded last (see main.tsx) so it
    paints over index.css + refresh.css + tangent.css. Everything is
-   scoped to .app.edition-tangent so Ghost, DedSec and the heritage
-   editions keep their own look untouched. Fonts stay local.
+   This is now the single app look. Fonts stay local.
    ════════════════════════════════════════════════════════════════ */
 
 @font-face {
@@ -34,8 +33,8 @@
   font-display: swap;
 }
 
-/* ── Zinc tokens over the default (Tangent) edition ───────────── */
-.app.edition-tangent {
+/* ── Zinc tokens: the single app look ─────────────────────── */
+.app {
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
     Helvetica, Arial, sans-serif;
   --font-display: var(--font-ui);
@@ -93,7 +92,7 @@
   --header-glass: rgba(250, 250, 250, 0.8);
 }
 
-.app.edition-tangent.theme-dark {
+.app.theme-dark {
   --paper: #09090b;
   --paper-deep: #18181b;
   --ink: #f4f4f5;
@@ -147,7 +146,7 @@
 }
 
 /* ── Home: serif headline, quiet sub, suggestion cards ────────── */
-.app.edition-tangent .home-title {
+.app .home-title {
   font-family: var(--font-serif);
   font-weight: 400;
   font-size: clamp(30px, 4vw, 40px);
@@ -155,7 +154,7 @@
   color: var(--text-display);
   line-height: 1.15;
 }
-.app.edition-tangent .home-sub {
+.app .home-sub {
   font-size: 15px;
   color: var(--text-tertiary);
   max-width: 28rem;
@@ -163,10 +162,10 @@
   margin-right: auto;
   min-height: 0;
 }
-.app.edition-tangent .home-head > .home-sub {
+.app .home-head > .home-sub {
   margin-bottom: 40px;
 }
-.app.edition-tangent .home-hero-chip {
+.app .home-hero-chip {
   width: 48px;
   height: 48px;
   border-radius: 16px;
@@ -176,22 +175,22 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   margin-bottom: 24px;
 }
-html[data-theme='dark'] .app.edition-tangent .home-hero-chip {
+html[data-theme='dark'] .app .home-hero-chip {
   color: var(--ink);
 }
-.app.edition-tangent .home-hero-chip .brand-mark {
+.app .home-hero-chip .brand-mark {
   width: 24px;
   height: 24px;
   fill: none;
   stroke: currentColor;
 }
-.app.edition-tangent .brand-mark path:first-child {
+.app .brand-mark path:first-child {
   fill: none;
 }
-.app.edition-tangent .home-inner {
+.app .home-inner {
   max-width: 42rem;
 }
-.app.edition-tangent .home-suggestions {
+.app .home-suggestions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
@@ -201,7 +200,7 @@ html[data-theme='dark'] .app.edition-tangent .home-hero-chip {
   text-align: left;
   padding: 0 16px;
 }
-.app.edition-tangent .home-suggestion {
+.app .home-suggestion {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -213,10 +212,10 @@ html[data-theme='dark'] .app.edition-tangent .home-hero-chip {
   font-family: var(--font-ui);
   transition: border-color 0.2s ease, transform 0.2s ease;
 }
-.app.edition-tangent .home-suggestion:hover {
+.app .home-suggestion:hover {
   border-color: var(--border-strong);
 }
-.app.edition-tangent .home-suggestion-title {
+.app .home-suggestion-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -225,17 +224,17 @@ html[data-theme='dark'] .app.edition-tangent .home-hero-chip {
   font-weight: 500;
   color: var(--text);
 }
-.app.edition-tangent .home-suggestion-title .lucide {
+.app .home-suggestion-title .lucide {
   width: 14px;
   height: 14px;
   color: var(--text-tertiary);
   flex-shrink: 0;
   transition: transform 0.2s ease;
 }
-.app.edition-tangent .home-suggestion:hover .home-suggestion-title .lucide {
+.app .home-suggestion:hover .home-suggestion-title .lucide {
   transform: translate(2px, -2px);
 }
-.app.edition-tangent .home-suggestion-desc {
+.app .home-suggestion-desc {
   font-size: 12px;
   color: var(--text-tertiary);
   white-space: nowrap;
@@ -243,109 +242,109 @@ html[data-theme='dark'] .app.edition-tangent .home-hero-chip {
   text-overflow: ellipsis;
 }
 @media (max-width: 560px) {
-  .app.edition-tangent .home-suggestions {
+  .app .home-suggestions {
     grid-template-columns: 1fr;
   }
 }
 
 /* ── Composer: zinc border, ink send ──────────────────────────── */
-.app.edition-tangent .composer {
+.app .composer {
   border-radius: 16px;
   border: 1px solid var(--border);
   background: var(--bg-card);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
-.app.edition-tangent .composer:focus-within {
+.app .composer:focus-within {
   border-color: var(--border-strong);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
-.app.edition-tangent .send-btn {
+.app .send-btn {
   border-radius: 12px;
   background: var(--btn-dark);
   color: var(--btn-dark-fg);
 }
-.app.edition-tangent .send-btn:hover:not(:disabled) {
+.app .send-btn:hover:not(:disabled) {
   background: var(--btn-dark);
   opacity: 0.9;
   transform: none;
 }
-.app.edition-tangent .send-btn:disabled {
+.app .send-btn:disabled {
   background: var(--bg-tertiary);
   color: var(--text-tertiary);
   opacity: 0.3;
 }
-.app.edition-tangent .model-pop {
+.app .model-pop {
   border-radius: 12px;
 }
 
 /* ── User bubble: ink chip, white text, quiet timestamp ───────── */
-.app.edition-tangent .user-wrap {
+.app .user-wrap {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   min-width: 0;
 }
-.app.edition-tangent .user-card {
+.app .user-card {
   background: var(--bg-bubble);
   border-radius: 16px;
   border-top-right-radius: 4px;
   padding: 10px 16px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
-.app.edition-tangent .msg-body {
+.app .msg-body {
   color: var(--btn-dark-fg);
   font-size: 14px;
   line-height: 1.625;
 }
-.app.edition-tangent .msg-time {
+.app .msg-time {
   font-size: 10px;
   color: var(--text-tertiary);
   margin-top: 6px;
   padding: 0 4px;
 }
-.app.edition-tangent .msg-agent-head strong {
+.app .msg-agent-head strong {
   font-weight: 500;
   color: var(--text-name);
 }
-.app.edition-tangent .agent-avatar {
+.app .agent-avatar {
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 12px;
   color: var(--ink);
 }
-.app.edition-tangent .agent-avatar .brand-mark {
+.app .agent-avatar .brand-mark {
   width: 14px;
   height: 14px;
   stroke: currentColor;
   fill: none;
 }
-.app.edition-tangent .md-code {
+.app .md-code {
   border-color: var(--border);
   background: var(--bg-tertiary);
 }
-.app.edition-tangent .md-code-head {
+.app .md-code-head {
   background: var(--bg-tertiary);
   border-bottom-color: var(--border);
 }
-.app.edition-tangent .md-code-lang,
-.app.edition-tangent .md-code-copy {
+.app .md-code-lang,
+.app .md-code-copy {
   color: var(--text-tertiary);
 }
-.app.edition-tangent .md pre > code {
+.app .md pre > code {
   color: var(--text-chat);
 }
 
 /* ── Sidebar + thread header ──────────────────────────────────── */
-.app.edition-tangent .sidebar {
+.app .sidebar {
   background: var(--side);
 }
-.app.edition-tangent .sidebar-brand {
+.app .sidebar-brand {
   font-size: 16px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--text);
 }
-.app.edition-tangent .sidebar-brand .brand-mark {
+.app .sidebar-brand .brand-mark {
   width: 32px;
   height: 32px;
   padding: 8px;
@@ -355,49 +354,49 @@ html[data-theme='dark'] .app.edition-tangent .home-hero-chip {
   fill: none;
   stroke: currentColor;
 }
-html[data-theme='dark'] .app.edition-tangent .sidebar-brand .brand-mark {
+html[data-theme='dark'] .app .sidebar-brand .brand-mark {
   background: var(--ink);
   color: var(--paper);
 }
-.app.edition-tangent .new-thread {
+.app .new-thread {
   background: var(--paper-deep);
   border-color: transparent;
   border-radius: 12px;
   font-weight: 500;
   color: var(--text);
 }
-.app.edition-tangent .new-thread:hover {
+.app .new-thread:hover {
   background: var(--border);
 }
-.app.edition-tangent .new-thread .lucide {
+.app .new-thread .lucide {
   transition: transform 0.2s ease;
 }
-.app.edition-tangent .new-thread:hover .lucide {
+.app .new-thread:hover .lucide {
   transform: rotate(90deg);
 }
-.app.edition-tangent .thread-row {
+.app .thread-row {
   border-radius: 12px;
   font-size: 12px;
 }
-.app.edition-tangent .thread-title-row h1 {
+.app .thread-title-row h1 {
   font-size: 14px;
   font-weight: 500;
   color: var(--text-secondary);
 }
-.app.edition-tangent .thread-meta {
+.app .thread-meta {
   font-size: 11px;
   background: var(--border);
   color: var(--text-secondary);
   border-radius: 999px;
   padding: 2px 8px;
 }
-.app.edition-tangent .status-dot {
+.app .status-dot {
   background: #10b981;
   box-shadow: none;
   width: 8px;
   height: 8px;
 }
-.app.edition-tangent ::selection {
+.app ::selection {
   background: var(--ink);
   color: var(--paper);
 }

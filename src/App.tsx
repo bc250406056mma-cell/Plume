@@ -32,7 +32,6 @@ import {
   type ModelInfo,
 } from './data/models';
 import { SKILLS, DEFAULT_INSTALLED, type CustomSkill } from './data/skills';
-import { forcesDark, readEdition, type Edition } from './editions';
 import { personalizePrompt } from './personalize';
 import {
   currentAccount,
@@ -102,10 +101,6 @@ export default function App() {
   // Follows the OS while theme === 'system'.
   const [systemDark, setSystemDark] = useState(
     () => window.matchMedia('(prefers-color-scheme: dark)').matches,
-  );
-  // Workspace edition: Tangent (default) or a heritage palette.
-  const [edition, setEdition] = useState<Edition>(() =>
-    readEdition(localStorage.getItem('plume-edition')),
   );
   const [messages, setMessages] = useState<Msg[]>([]);
   const [thinking, setThinking] = useState(false);
@@ -284,13 +279,11 @@ export default function App() {
       : SYSTEM_PROMPT;
 
   const resolved: 'light' | 'dark' =
-    forcesDark(edition)
-      ? 'dark'
-      : theme === 'system'
-        ? systemDark
-          ? 'dark'
-          : 'light'
-        : theme;
+    theme === 'system'
+      ? systemDark
+        ? 'dark'
+        : 'light'
+      : theme;
 
   // System theme changes while "System" is selected.
   useEffect(() => {
@@ -300,26 +293,18 @@ export default function App() {
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  // Apply theme + edition to the shell and persist both choices.
+  // Apply the light/dark mode to the shell and persist the choice.
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', resolved);
     localStorage.setItem('plume-theme', theme);
-    localStorage.setItem('plume-edition', edition);
+    localStorage.removeItem('plume-edition');
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute(
         'content',
-        edition === 'dedsec'
-          ? '#050505'
-          : edition === 'tangent'
-            ? resolved === 'dark'
-              ? '#09090b'
-              : '#fafafa'
-            : resolved === 'dark'
-              ? '#0a0a0c'
-              : '#fbfaf7'
+        resolved === 'dark' ? '#09090b' : '#fafafa',
       );
-  }, [theme, resolved, edition]);
+  }, [theme, resolved]);
 
   // Interface language chosen in Settings → General.
   useEffect(() => {
@@ -989,7 +974,7 @@ export default function App() {
   if (!authed) return <Auth onAuthed={handleAuthed} onGuest={handleGuest} />;
 
   return (
-    <div className={`app theme-${resolved} edition-${edition}`}>
+    <div className={`app theme-${resolved}`}>
       <Sidebar
         open={sidebarOpen}
         collapsed={sidebarCollapsed}
@@ -1114,8 +1099,6 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         theme={theme}
         setTheme={setTheme}
-        edition={edition}
-        setEdition={setEdition}
         onNewChat={newChat}
         onClearHistory={clearAllHistory}
         name={name}
